@@ -108,6 +108,51 @@ describe('deck store', () => {
     expect(store.getState().layout).toBe('full');
   });
 
+  it('po změně složky smaže staré prezentace a nastavení si nechá', async () => {
+    const { storage, listDecks, state } = setup();
+    await state().start();
+    state().toggleLayout();
+    listDecks.mockResolvedValue([deck('c')]);
+    await state().setFolder('folder2');
+    expect(listDecks).toHaveBeenLastCalledWith({ apiKey: 'key', folderId: 'folder2' });
+    expect([...storage.files]).toEqual(['c']);
+    expect(state().current?.id).toBe('c');
+    expect(state().layout).toBe('full');
+    expect(state().customFolder).toBe(true);
+
+    const second = setup(storage, [deck('c')]);
+    await second.state().start();
+    expect(second.listDecks).toHaveBeenLastCalledWith({ apiKey: 'key', folderId: 'folder2' });
+
+    await second.state().setFolder('');
+    expect(second.listDecks).toHaveBeenLastCalledWith(source);
+    expect(second.state().customFolder).toBe(false);
+  });
+
+  it('opožděný výpis staré složky nepřepíše novou', async () => {
+    const { listDecks, state } = setup();
+    await state().start();
+    let answer: (decks: DriveDeck[]) => void = () => {};
+    listDecks.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+    const slow = state().refresh();
+    listDecks.mockResolvedValue([deck('c')]);
+    await state().setFolder('folder2');
+    answer([deck('a')]);
+    await slow;
+    expect(state().decks.map((item) => item.id)).toEqual(['c']);
+  });
+
+  it('nedostupná složka nechá staré prezentace být', async () => {
+    const { storage, listDecks, state } = setup();
+    await state().start();
+    listDecks.mockRejectedValue(new DriveError('Složka nebyla nalezena.'));
+    await state().setFolder('spatnaSlozka');
+    expect(state().error).toBe('Složka nebyla nalezena.');
+    expect(state().current?.id).toBe('a');
+    expect(state().customFolder).toBe(false);
+    expect([...storage.files]).toEqual(['a']);
+  });
+
   it('přežije poškozený stavový soubor', async () => {
     const storage = memoryStorage();
     storage.state = '{nesmysl';

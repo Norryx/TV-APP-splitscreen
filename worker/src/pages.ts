@@ -5,6 +5,10 @@ const STYLE = `
   a { display: inline-block; margin-top: 16px; padding: 16px 32px; border-radius: 999px;
       background: #1ed760; color: #000; font-weight: 700; text-decoration: none; }
   p.muted { color: #c8c8d0; }
+  input[type=text] { box-sizing: border-box; width: 100%; max-width: 420px; padding: 14px;
+      font-size: 16px; border: 0; border-radius: 8px; }
+  button { display: block; margin: 16px auto 0; padding: 16px 32px; border: 0;
+      border-radius: 999px; background: #1ed760; color: #000; font: 700 18px system-ui, sans-serif; }
 `;
 
 /** Body must be built from constants or validated values only; it is not escaped. */
@@ -21,7 +25,7 @@ export function page(title: string, body: string, status = 200): Response {
         'Cache-Control': 'no-store',
         'Referrer-Policy': 'no-referrer',
         'Content-Security-Policy':
-          "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'",
+          "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; form-action 'self'",
       },
     },
   );

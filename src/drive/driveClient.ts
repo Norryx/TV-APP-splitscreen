@@ -54,9 +54,7 @@ export async function listDecks(
   fetchImpl: Fetch = fetch,
 ): Promise<DriveDeck[]> {
   if (!apiKey || !folderId) {
-    throw new DriveError(
-      'Chybí nastavení Drive. Doplňte EXPO_PUBLIC_GOOGLE_API_KEY a EXPO_PUBLIC_DRIVE_FOLDER_ID do .env.',
-    );
+    throw new DriveError('Chybí nastavení Drive. Zadejte složku v Nastavení a API klíč do .env.');
   }
   const key = encodeURIComponent(apiKey);
 

@@ -22,7 +22,7 @@ Tento README popisuje, **co musím zařídit já** (účty, nástroje, zařízen
 
 ## 2. Účty a klíče
 
-### Cloudflare Worker (přihlášení ke Spotify)
+### Cloudflare Worker (přihlášení ke Spotify, odkaz na složku z mobilu)
 Účet na Cloudflare (free tier stačí), pak:
 
 ```bash
@@ -152,5 +152,5 @@ npm run lint
 npm run typecheck
 npm test
 cd worker && npm test   # testy Workeru
-adb shell input keyevent 82   # vývojářské menu (dlouhé Zpět otevírá nastavení s prezentacemi a odhlášením Spotify)
+adb shell input keyevent 82   # vývojářské menu (dlouhé Zpět otevírá nastavení)
 ```

@@ -125,3 +125,40 @@ describe('auth worker', () => {
     expect(data.size).toBe(0);
   });
 });
+
+describe('folder link', () => {
+  const submit = (env: Env, sid: string, link: string) =>
+    worker.fetch(
+      new Request(`${ORIGIN}/folder`, {
+        method: 'POST',
+        body: new URLSearchParams({ s: sid, link }),
+      }),
+      env,
+    );
+  const collect = async (env: Env) =>
+    (await call(env, '/folder-session', { Authorization: `Bearer ${PICKUP}` })).json();
+
+  it('předá ID složky z odkazu televizi, a to jen jednou', async () => {
+    const { env } = makeEnv();
+    const sid = await sha256Hex(PICKUP);
+    expect(await (await call(env, `/folder?s=${sid}`)).text()).toContain(
+      sid.slice(0, 6).toUpperCase(),
+    );
+    expect(await collect(env)).toEqual({ status: 'pending' });
+
+    const link = 'https://drive.google.com/drive/folders/1AbCdEfGhIj_-klm?usp=sharing';
+    expect((await submit(env, sid, link)).status).toBe(200);
+    expect(await collect(env)).toEqual({ status: 'ready', folderId: '1AbCdEfGhIj_-klm' });
+    expect(await collect(env)).toEqual({ status: 'pending' });
+  });
+
+  it('odmítne nesmysl a neplatný odkaz a neopíše je zpět', async () => {
+    const { env, data } = makeEnv();
+    const sid = await sha256Hex(PICKUP);
+    const bad = await submit(env, sid, '<script>x</script>');
+    expect(bad.status).toBe(400);
+    expect(await bad.text()).not.toContain('<script>');
+    expect((await submit(env, 'abc', '1AbCdEfGhIj_-klm')).status).toBe(400);
+    expect(data.size).toBe(0);
+  });
+});

@@ -28,6 +28,7 @@ export interface DeckState {
   pageCount: number;
   autoAdvanceSec: number;
   layout: Layout;
+  customFolder: boolean;
   /** True after a manual page change, which postpones the next automatic one. */
   manualHold: boolean;
   busy: string | null;
@@ -41,6 +42,8 @@ export interface DeckState {
   reportBrokenDeck: () => void;
   cycleAutoAdvance: () => void;
   toggleLayout: () => void;
+  /** An empty ID goes back to the folder from .env. */
+  setFolder: (folderId: string) => Promise<void>;
 }
 
 export interface DeckDependencies {
@@ -56,6 +59,7 @@ export function createDeckStore({ storage, source, listDecks }: DeckDependencies
   let persisted: PersistedState = emptyState();
   // Only the latest request to open a deck may change what is on screen.
   let openRequest = 0;
+  let folderRequest = 0;
 
   const save = (change: Partial<PersistedState>) => {
     persisted = { ...persisted, ...change };
@@ -80,6 +84,12 @@ export function createDeckStore({ storage, source, listDecks }: DeckDependencies
       save({ pages: { ...persisted.pages, [current.id]: page } });
     };
 
+    /** Forgets the decks of the previous folder but keeps the settings. */
+    const switchFolder = (folderId: string) => {
+      const { autoAdvanceSec, layout, folderOverride } = persisted;
+      persisted = { ...emptyState(), autoAdvanceSec, layout, folderOverride, folderId };
+    };
+
     return {
       decks: [],
       current: null,
@@ -87,19 +97,19 @@ export function createDeckStore({ storage, source, listDecks }: DeckDependencies
       pageCount: 0,
       autoAdvanceSec: 0,
       layout: 'split',
+      customFolder: false,
       manualHold: false,
       busy: null,
       error: null,
 
       start: async () => {
         persisted = loadState(storage);
-        if (persisted.folderId !== source.folderId) {
-          const { autoAdvanceSec, layout } = persisted;
-          persisted = { ...emptyState(), autoAdvanceSec, layout };
-          persisted.folderId = source.folderId;
+        const folderId = persisted.folderOverride || source.folderId;
+        if (persisted.folderId !== folderId) {
+          switchFolder(folderId);
         }
-        const { decks, autoAdvanceSec, layout } = persisted;
-        set({ decks, autoAdvanceSec, layout });
+        const { decks, autoAdvanceSec, layout, folderOverride } = persisted;
+        set({ decks, autoAdvanceSec, layout, customFolder: folderOverride !== '' });
         // Show the cached deck right away, the network may be slow or missing.
         const last = persisted.decks.find((deck) => deck.id === persisted.lastDeckId);
         if (last && storage.hasDeck(last.id)) {
@@ -110,11 +120,20 @@ export function createDeckStore({ storage, source, listDecks }: DeckDependencies
 
       refresh: async () => {
         set({ busy: 'Načítám složku...', error: null });
+        const folderId = persisted.folderId || source.folderId;
+        // The folder may be switched while Drive is still answering.
+        const switched = () => folderId !== (persisted.folderId || source.folderId);
         let decks: DriveDeck[];
         try {
-          decks = await listDecks(source);
+          decks = await listDecks({ ...source, folderId });
         } catch (error) {
+          if (switched()) {
+            return;
+          }
           set({ busy: null, error: messageOf(error, 'Seznam prezentací se nepodařilo načíst.') });
+          return;
+        }
+        if (switched()) {
           return;
         }
         persisted = removeStale(storage, { ...persisted, decks });
@@ -153,6 +172,11 @@ export function createDeckStore({ storage, source, listDecks }: DeckDependencies
           if (storage.hasDeck(deck.id)) {
             show(deck, persisted.cached[deck.id] ?? deck.modifiedTime);
           }
+          return;
+        }
+        if (!get().decks.some((item) => item.id === deck.id)) {
+          // The deck left the list, for example with a folder switch.
+          storage.removeDeck(deck.id);
           return;
         }
         save({ cached: { ...persisted.cached, [deck.id]: deck.modifiedTime } });
@@ -210,6 +234,39 @@ export function createDeckStore({ storage, source, listDecks }: DeckDependencies
         const layout = get().layout === 'split' ? 'full' : 'split';
         set({ layout });
         save({ layout });
+      },
+
+      setFolder: async (chosen) => {
+        const folderOverride = chosen === source.folderId ? '' : chosen;
+        const folderId = folderOverride || source.folderId;
+        const request = ++folderRequest;
+        const changed = folderId !== persisted.folderId;
+        if (changed) {
+          // Look first: a mistyped folder must not cost the decks kept for offline use.
+          set({ busy: 'Načítám složku...', error: null });
+          try {
+            await listDecks({ ...source, folderId });
+          } catch (error) {
+            if (request === folderRequest) {
+              set({ busy: null, error: messageOf(error, 'Složku se nepodařilo načíst.') });
+            }
+            return;
+          }
+          if (request !== folderRequest) {
+            return;
+          }
+        }
+        persisted = { ...persisted, folderOverride };
+        set({ customFolder: folderOverride !== '' });
+        if (changed) {
+          openRequest++;
+          // Close the viewer before its file is deleted.
+          set({ decks: [], current: null, page: 1, pageCount: 0 });
+          switchFolder(folderId);
+          persisted = removeStale(storage, persisted);
+        }
+        save({});
+        await get().refresh();
       },
     };
   });

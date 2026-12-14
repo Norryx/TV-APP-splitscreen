@@ -6,6 +6,7 @@ import { useDeviceStore } from '../spotify/useDeviceStore';
 import { useDashboardStore } from '../state/dashboardStore';
 import { menuRows, menuTitle } from '../state/menu';
 import { colors } from '../theme';
+import { FolderInput } from './FolderInput';
 
 const VISIBLE_ROWS = 6;
 
@@ -14,7 +15,9 @@ function DeckMenuContent() {
   const view = useDashboardStore((state) => state.menuView);
   const deckError = useDeckStore((state) => state.error);
   const deviceProblem = useDeviceStore((state) => state.problem);
-  const error = view === 'devices' ? deviceProblem : deckError;
+  const folderProblem = useDashboardStore((state) => state.folderProblem);
+  const error =
+    view === 'devices' ? deviceProblem : view === 'folderId' ? folderProblem : deckError;
   // The rows are built from these stores, so redraw when they change.
   useDeckStore();
   useAuthStore();
@@ -28,6 +31,7 @@ function DeckMenuContent() {
     <View style={styles.overlay}>
       <Text style={styles.title}>{menuTitle(view)}</Text>
       {error ? <Text style={styles.error}>{error}</Text> : null}
+      {view === 'folderId' ? <FolderInput /> : null}
       {rows.slice(first, first + VISIBLE_ROWS).map((row, offset) => {
         const focused = first + offset === selected;
         return (

@@ -18,6 +18,8 @@ const LOGIN_SECONDS = 600;
 /** How long finished tokens wait for the TV to collect them. */
 const TOKEN_SECONDS = 300;
 const HEX_64 = /^[0-9a-f]{64}$/;
+/** Drive IDs are around 33 characters; the bounds only keep junk out. */
+const FOLDER_ID = /^[\w-]{10,200}$/;
 
 const encoder = new TextEncoder();
 
@@ -65,7 +67,7 @@ const json = (body: unknown, status = 200) =>
   Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
 
 const failed = (reason: string) =>
-  page('Přihlášení se nezdařilo', `<p>${reason}</p><p class="muted">Zkus to znovu z TV.</p>`, 400);
+  page('Nepovedlo se', `<p>${reason}</p><p class="muted">Zkus to znovu z TV.</p>`, 400);
 
 /** The page the QR code opens. The code guards against logging in somebody else's TV. */
 function confirmPage(sid: string): Response {
@@ -152,24 +154,70 @@ async function callback(request: Request, url: URL, env: Env): Promise<Response>
   return done;
 }
 
+const parseFolderId = (input: string) => {
+  const id = /\/folders\/([\w-]+)/.exec(input)?.[1] ?? input.trim();
+  return FOLDER_ID.test(id) ? id : null;
+};
+
+/** The page the folder QR code opens. */
+function folderForm(sid: string, problem = ''): Response {
+  return page(
+    'Složka s prezentacemi',
+    `<p>Na televizi musí být stejný kód:</p>` +
+      `<div class="code">${sid.slice(0, 6).toUpperCase()}</div>` +
+      (problem && `<p>${problem}</p>`) +
+      `<form method="post" action="/folder">` +
+      `<input type="hidden" name="s" value="${sid}">` +
+      `<input type="text" name="link" required placeholder="Odkaz na složku z Disku Google">` +
+      `<button>Poslat do televize</button></form>` +
+      `<p class="muted">Složka musí být sdílená pro každého, kdo má odkaz.</p>`,
+    problem ? 400 : 200,
+  );
+}
+
+async function folderSubmit(request: Request, env: Env): Promise<Response> {
+  const form = await request.formData().catch(() => null);
+  const sid = String(form?.get('s') ?? '');
+  if (!HEX_64.test(sid)) {
+    return failed('Neplatný odkaz.');
+  }
+  const folderId = parseFolderId(String(form?.get('link') ?? ''));
+  if (!folderId) {
+    return folderForm(sid, 'Tohle není odkaz na složku. Zkus to znovu.');
+  }
+  await env.SESSIONS.put(`folder:${sid}`, folderId, { expirationTtl: TOKEN_SECONDS });
+  return page('Hotovo', '<p>Odkaz je odeslaný. Vrať se k televizi.</p>');
+}
+
 /** The TV proves it created the session by sending the value the session ID is a hash of. */
-async function collect(request: Request, env: Env): Promise<Response> {
+async function collect(
+  request: Request,
+  env: Env,
+  prefix: 'session' | 'folder',
+): Promise<Response> {
   const pickup = request.headers.get('Authorization')?.match(/^Bearer ([0-9a-f]{64})$/)?.[1];
   if (!pickup) {
     return json({ error: 'unauthorized' }, 401);
   }
-  const key = `session:${hex(await sha256(pickup))}`;
+  const key = `${prefix}:${hex(await sha256(pickup))}`;
   const stored = await env.SESSIONS.get(key, { cacheTtl: 30 });
   if (!stored) {
     return json({ status: 'pending' });
   }
   await env.SESSIONS.delete(key);
-  return json({ status: 'ready', tokens: JSON.parse(stored) });
+  return json(
+    prefix === 'session'
+      ? { status: 'ready', tokens: JSON.parse(stored) }
+      : { status: 'ready', folderId: stored },
+  );
 }
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
+    if (request.method === 'POST' && url.pathname === '/folder') {
+      return folderSubmit(request, env);
+    }
     if (request.method !== 'GET') {
       return json({ error: 'method not allowed' }, 405);
     }
@@ -178,7 +226,14 @@ export default {
     }
 
     if (url.pathname === '/session') {
-      return collect(request, env);
+      return collect(request, env, 'session');
+    }
+    if (url.pathname === '/folder-session') {
+      return collect(request, env, 'folder');
+    }
+    if (url.pathname === '/folder') {
+      const sid = url.searchParams.get('s') ?? '';
+      return HEX_64.test(sid) ? folderForm(sid) : failed('Neplatný odkaz.');
     }
     if (url.pathname === '/callback') {
       return callback(request, url, env);

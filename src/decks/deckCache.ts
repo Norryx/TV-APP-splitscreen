@@ -22,6 +22,8 @@ export interface PersistedState {
   pages: Record<string, number>;
   autoAdvanceSec: number;
   layout: Layout;
+  /** Chosen on the TV; empty means the folder from .env. */
+  folderOverride: string;
 }
 
 export const emptyState = (): PersistedState => ({
@@ -32,6 +34,7 @@ export const emptyState = (): PersistedState => ({
   pages: {},
   autoAdvanceSec: 0,
   layout: 'split',
+  folderOverride: '',
 });
 
 export function loadState(storage: DeckStorage): PersistedState {

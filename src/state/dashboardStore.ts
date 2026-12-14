@@ -1,15 +1,20 @@
 import { create } from 'zustand';
 
 import { useDeckStore } from '../decks/useDeckStore';
+import { parseFolderId } from '../drive/driveClient';
+import { useFolderPickupStore } from '../drive/useFolderPickupStore';
 import type { RemoteAction } from '../input/remoteKeys';
 import { useAuthStore } from '../spotify/useAuthStore';
 import { usePlayerStore } from '../spotify/usePlayerStore';
-import { menuRows, PARENT_ROW, type MenuView } from './menu';
+import { menuRows, PARENT, type MenuView } from './menu';
 
 interface DashboardState {
   menuOpen: boolean;
   menuView: MenuView;
   menuIndex: number;
+  /** Why the typed folder was not accepted. */
+  folderProblem: string | null;
+  submitFolder: (text: string) => void;
   handleAction: (action: RemoteAction) => void;
   closeMenu: () => void;
   /** Short Back: one level up, then out of the menu. */
@@ -52,22 +57,22 @@ export const useDashboardStore = create<DashboardState>()((set, get) => {
       const next = rows[index].select();
       if (next === 'close') {
         set({ menuOpen: false });
-      } else if (next === 'main') {
+      } else if (next && next === PARENT[view]?.view) {
         goUp();
       } else if (next) {
-        set({ menuView: next, menuIndex: 0 });
+        set({ menuView: next, menuIndex: 0, folderProblem: null });
       }
     }
   };
 
   const goUp = () => {
-    const row = PARENT_ROW[get().menuView];
-    if (!row) {
+    const parent = PARENT[get().menuView];
+    if (!parent) {
       set({ menuOpen: false });
       return;
     }
-    const index = menuRows('main').findIndex((item) => item.key === row);
-    set({ menuView: 'main', menuIndex: Math.max(index, 0) });
+    const index = menuRows(parent.view).findIndex((item) => item.key === parent.row);
+    set({ menuView: parent.view, menuIndex: Math.max(index, 0) });
   };
 
   let seekTimer: ReturnType<typeof setInterval> | undefined;
@@ -94,6 +99,17 @@ export const useDashboardStore = create<DashboardState>()((set, get) => {
     menuOpen: false,
     menuView: 'main',
     menuIndex: 0,
+    folderProblem: null,
+    submitFolder: (text) => {
+      const folderId = parseFolderId(text);
+      // Drive IDs are around 33 characters, so anything very short is a slip.
+      if (folderId.length < 10) {
+        set({ folderProblem: 'Tohle není ID ani odkaz na složku.' });
+        return;
+      }
+      set({ menuOpen: false, folderProblem: null });
+      void useDeckStore.getState().setFolder(folderId);
+    },
     handleAction: (action) => {
       // Any other key, or releasing the held one, ends the seeking.
       stopSeeking();
@@ -107,8 +123,20 @@ export const useDashboardStore = create<DashboardState>()((set, get) => {
         }
         return;
       }
+      const folder = useFolderPickupStore.getState();
+      if (folder.pickup) {
+        if (action === 'openSettings') {
+          folder.close();
+        } else if (action === 'select' && folder.pickup.step === 'expired') {
+          void folder.open();
+        }
+        return;
+      }
       if (menuOpen) {
-        handleMenuAction(action);
+        // While typing, the keys belong to the on-screen keyboard.
+        if (get().menuView !== 'folderId') {
+          handleMenuAction(action);
+        }
         return;
       }
       if (action === 'select' && auth.status === 'loggedOut') {

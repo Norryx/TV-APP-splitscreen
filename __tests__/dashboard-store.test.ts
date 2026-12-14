@@ -1,4 +1,5 @@
 import { useDeckStore } from '../src/decks/useDeckStore';
+import { useFolderPickupStore } from '../src/drive/useFolderPickupStore';
 import { useAuthStore } from '../src/spotify/useAuthStore';
 import { useDeviceStore } from '../src/spotify/useDeviceStore';
 import { usePlayerStore } from '../src/spotify/usePlayerStore';
@@ -30,6 +31,7 @@ beforeEach(() => {
   useAuthStore.setState(useAuthStore.getInitialState(), true);
   usePlayerStore.setState(usePlayerStore.getInitialState(), true);
   useDeviceStore.setState(useDeviceStore.getInitialState(), true);
+  useFolderPickupStore.setState(useFolderPickupStore.getInitialState(), true);
 });
 
 describe('dashboard store', () => {
@@ -103,6 +105,42 @@ describe('dashboard store', () => {
     await Promise.resolve();
     expect(transfer).toHaveBeenCalledWith('tv');
     expect(state().menuOpen).toBe(false);
+  });
+
+  it('složku jde zadat ručně; při psaní klávesy nic neovládají', () => {
+    const setFolder = jest.fn();
+    const mocks = player();
+    useAuthStore.setState({ status: 'loggedIn' });
+    useDeckStore.setState({ setFolder });
+    state().handleAction('openSettings');
+    choose('folder');
+    choose('manual');
+    state().handleAction('up');
+    state().handleAction('select');
+    expect(mocks.next).not.toHaveBeenCalled();
+    expect(mocks.toggle).not.toHaveBeenCalled();
+
+    state().submitFolder('není to ono');
+    expect(state().folderProblem).not.toBeNull();
+    expect(setFolder).not.toHaveBeenCalled();
+
+    state().menuBack();
+    expect(state().menuView).toBe('folder');
+    choose('manual');
+    state().submitFolder('https://drive.google.com/drive/folders/1AbCdEfGhIj?usp=sharing');
+    expect(setFolder).toHaveBeenCalledWith('1AbCdEfGhIj');
+    expect(state().menuOpen).toBe(false);
+  });
+
+  it('obrazovka s QR kódem pro složku zabere ovladač', () => {
+    const close = jest.fn();
+    const mocks = player();
+    useAuthStore.setState({ status: 'loggedIn' });
+    useFolderPickupStore.setState({ pickup: { step: 'preparing' }, close });
+    state().handleAction('up');
+    expect(mocks.next).not.toHaveBeenCalled();
+    state().handleAction('openSettings');
+    expect(close).toHaveBeenCalled();
   });
 
   it('podržení posouvá po 10 s, dokud se tlačítko nepustí', () => {

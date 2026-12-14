@@ -8,7 +8,8 @@ import { menuRows, menuTitle } from '../state/menu';
 import { colors } from '../theme';
 import { FolderInput } from './FolderInput';
 
-const VISIBLE_ROWS = 6;
+/** As many as fit on a 540 dp high screen. */
+const VISIBLE_ROWS = 8;
 
 function DeckMenuContent() {
   const menuIndex = useDashboardStore((state) => state.menuIndex);
@@ -25,14 +26,16 @@ function DeckMenuContent() {
 
   const rows = menuRows(view);
   const selected = Math.min(menuIndex, rows.length - 1);
-  const first = Math.max(0, Math.min(selected - 2, rows.length - VISIBLE_ROWS));
+  // An error message takes the place of one row.
+  const visible = error ? VISIBLE_ROWS - 1 : VISIBLE_ROWS;
+  const first = Math.max(0, Math.min(selected - 2, rows.length - visible));
 
   return (
     <View style={styles.overlay}>
       <Text style={styles.title}>{menuTitle(view)}</Text>
       {error ? <Text style={styles.error}>{error}</Text> : null}
       {view === 'folderId' ? <FolderInput /> : null}
-      {rows.slice(first, first + VISIBLE_ROWS).map((row, offset) => {
+      {rows.slice(first, first + visible).map((row, offset) => {
         const focused = first + offset === selected;
         return (
           <View key={row.key} style={[styles.row, focused && styles.rowFocused]}>
@@ -45,6 +48,7 @@ function DeckMenuContent() {
           </View>
         );
       })}
+      {first + visible < rows.length ? <Text style={styles.more}>Další položky níže</Text> : null}
     </View>
   );
 }
@@ -58,11 +62,11 @@ const styles = StyleSheet.create({
   overlay: {
     ...StyleSheet.absoluteFill,
     paddingHorizontal: 96,
-    paddingVertical: 32,
+    paddingVertical: 24,
     backgroundColor: colors.panel,
   },
   title: {
-    marginBottom: 16,
+    marginBottom: 12,
     color: colors.text,
     fontSize: 36,
     fontWeight: '700',
@@ -76,8 +80,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    height: 56,
-    marginBottom: 6,
+    height: 48,
+    marginBottom: 4,
     paddingHorizontal: 20,
     borderRadius: 8,
   },
@@ -94,6 +98,11 @@ const styles = StyleSheet.create({
   detail: {
     color: colors.textMuted,
     fontSize: 20,
+  },
+  more: {
+    color: colors.textMuted,
+    fontSize: 16,
+    textAlign: 'center',
   },
   textFocused: {
     color: colors.background,

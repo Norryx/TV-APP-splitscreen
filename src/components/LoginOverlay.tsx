@@ -19,7 +19,7 @@ export function LoginOverlay() {
     <QrOverlay
       state={pickup}
       heading="Složka s prezentacemi"
-      hint="Na telefonu vlož odkaz na složku z Disku Google. Zpět (podržet) zavře."
+      hint="Na telefonu vlož odkaz na složku z Disku Google. Televizi to může trvat až minutu. Zpět (podržet) zavře."
     />
   ) : null;
 }

@@ -24,7 +24,7 @@ export function PlayerPill() {
     subtitle = playback.artist;
   } else if (playback === null) {
     title = 'Nic nehraje';
-    subtitle = 'Spusť Spotify na TV nebo v mobilu';
+    subtitle = 'Spusť Spotify, zařízení vybereš v Nastavení';
   } else if (status === 'loggedIn' && !problem) {
     title = 'Načítám Spotify…';
   }

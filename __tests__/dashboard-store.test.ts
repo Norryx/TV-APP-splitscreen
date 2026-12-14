@@ -1,5 +1,6 @@
 import { useDeckStore } from '../src/decks/useDeckStore';
 import { useAuthStore } from '../src/spotify/useAuthStore';
+import { useDeviceStore } from '../src/spotify/useDeviceStore';
 import { usePlayerStore } from '../src/spotify/usePlayerStore';
 import { SEEK_REPEAT_MS, SEEK_STEP_MS, useDashboardStore } from '../src/state/dashboardStore';
 import { menuRows } from '../src/state/menu';
@@ -28,6 +29,7 @@ beforeEach(() => {
   useDeckStore.setState(useDeckStore.getInitialState(), true);
   useAuthStore.setState(useAuthStore.getInitialState(), true);
   usePlayerStore.setState(usePlayerStore.getInitialState(), true);
+  useDeviceStore.setState(useDeviceStore.getInitialState(), true);
 });
 
 describe('dashboard store', () => {
@@ -78,6 +80,29 @@ describe('dashboard store', () => {
     state().handleAction('up');
     state().handleAction('upHoldEnd');
     expect(state().menuIndex).toBe(0);
+  });
+
+  it('ze seznamu zařízení přepne přehrávání a Zpět vrací o úroveň výš', async () => {
+    const load = jest.fn();
+    const transfer = jest.fn(async () => true);
+    useDeviceStore.setState({
+      load,
+      transfer,
+      devices: [{ id: 'tv', name: 'Televize', active: false, restricted: false }],
+    });
+    useAuthStore.setState({ status: 'loggedIn' });
+    state().handleAction('openSettings');
+    choose('devices');
+    expect(load).toHaveBeenCalled();
+    state().menuBack();
+    expect(state().menuView).toBe('main');
+    expect(menuRows('main')[state().menuIndex].key).toBe('devices');
+
+    choose('devices');
+    choose('device:tv');
+    await Promise.resolve();
+    expect(transfer).toHaveBeenCalledWith('tv');
+    expect(state().menuOpen).toBe(false);
   });
 
   it('podržení posouvá po 10 s, dokud se tlačítko nepustí', () => {

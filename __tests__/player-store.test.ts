@@ -25,7 +25,7 @@ function setup() {
   const send = jest.fn(async (): Promise<Result<null>> => ok(null));
   const seek = jest.fn(async (_positionMs: number): Promise<Result<null>> => ok(null));
   const onUnauthorized = jest.fn();
-  const client: SpotifyClient = { getPlayback, send, seek };
+  const client = { getPlayback, send, seek } as unknown as SpotifyClient;
   const store = createPlayerStore(client, onUnauthorized);
   return {
     store,

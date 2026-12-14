@@ -2,6 +2,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { useDeckStore } from '../decks/useDeckStore';
 import { useAuthStore } from '../spotify/useAuthStore';
+import { useDeviceStore } from '../spotify/useDeviceStore';
 import { useDashboardStore } from '../state/dashboardStore';
 import { menuRows, menuTitle } from '../state/menu';
 import { colors } from '../theme';
@@ -11,10 +12,13 @@ const VISIBLE_ROWS = 6;
 function DeckMenuContent() {
   const menuIndex = useDashboardStore((state) => state.menuIndex);
   const view = useDashboardStore((state) => state.menuView);
-  const error = useDeckStore((state) => state.error);
+  const deckError = useDeckStore((state) => state.error);
+  const deviceProblem = useDeviceStore((state) => state.problem);
+  const error = view === 'devices' ? deviceProblem : deckError;
   // The rows are built from these stores, so redraw when they change.
   useDeckStore();
   useAuthStore();
+  useDeviceStore();
 
   const rows = menuRows(view);
   const selected = Math.min(menuIndex, rows.length - 1);

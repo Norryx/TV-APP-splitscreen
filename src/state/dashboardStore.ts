@@ -4,7 +4,7 @@ import { useDeckStore } from '../decks/useDeckStore';
 import type { RemoteAction } from '../input/remoteKeys';
 import { useAuthStore } from '../spotify/useAuthStore';
 import { usePlayerStore } from '../spotify/usePlayerStore';
-import { menuRows, type MenuView } from './menu';
+import { menuRows, PARENT_ROW, type MenuView } from './menu';
 
 interface DashboardState {
   menuOpen: boolean;
@@ -35,7 +35,13 @@ const MENU_STEPS: Partial<Record<RemoteAction, number>> = {
 
 export const useDashboardStore = create<DashboardState>()((set, get) => {
   const handleMenuAction = (action: RemoteAction) => {
-    const rows = menuRows(get().menuView);
+    const view = get().menuView;
+    const rows = menuRows(view, () => {
+      // The user may have left this view while Spotify was answering.
+      if (get().menuView === view) {
+        set({ menuOpen: false });
+      }
+    });
     // The list can shrink while the menu is open.
     const index = Math.min(get().menuIndex, rows.length - 1);
     const step = MENU_STEPS[action];
@@ -46,10 +52,22 @@ export const useDashboardStore = create<DashboardState>()((set, get) => {
       const next = rows[index].select();
       if (next === 'close') {
         set({ menuOpen: false });
+      } else if (next === 'main') {
+        goUp();
       } else if (next) {
         set({ menuView: next, menuIndex: 0 });
       }
     }
+  };
+
+  const goUp = () => {
+    const row = PARENT_ROW[get().menuView];
+    if (!row) {
+      set({ menuOpen: false });
+      return;
+    }
+    const index = menuRows('main').findIndex((item) => item.key === row);
+    set({ menuView: 'main', menuIndex: Math.max(index, 0) });
   };
 
   let seekTimer: ReturnType<typeof setInterval> | undefined;
@@ -139,6 +157,6 @@ export const useDashboardStore = create<DashboardState>()((set, get) => {
       }
     },
     closeMenu: () => set({ menuOpen: false }),
-    menuBack: () => set({ menuOpen: false }),
+    menuBack: goUp,
   };
 });

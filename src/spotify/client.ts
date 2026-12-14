@@ -10,6 +10,14 @@ export interface Playback {
   deviceName: string;
 }
 
+export interface Device {
+  id: string;
+  name: string;
+  active: boolean;
+  /** Spotify accepts no commands for such a device. */
+  restricted: boolean;
+}
+
 export type ApiError =
   | {
       kind:
@@ -35,6 +43,9 @@ export interface SpotifyClient {
   getPlayback(): Promise<Result<Playback | null>>;
   send(command: Command): Promise<Result<null>>;
   seek(positionMs: number): Promise<Result<null>>;
+  getDevices(): Promise<Result<Device[]>>;
+  /** Moves playback to the device and keeps it playing or paused. */
+  transfer(deviceId: string): Promise<Result<null>>;
 }
 
 const BASE = 'https://api.spotify.com/v1/me/player';
@@ -103,7 +114,7 @@ export function createSpotifyClient(
   getAccessToken: (forceRefresh?: boolean) => Promise<string | null>,
   fetchFn: typeof fetch,
 ): SpotifyClient {
-  async function request(method: string, url: string): Promise<Result<Response>> {
+  async function request(method: string, url: string, body?: unknown): Promise<Result<Response>> {
     for (const forceRefresh of [false, true]) {
       const token = await getAccessToken(forceRefresh);
       if (!token) {
@@ -116,7 +127,11 @@ export function createSpotifyClient(
       try {
         response = await fetchFn(url, {
           method,
-          headers: { Authorization: `Bearer ${token}` },
+          headers: {
+            Authorization: `Bearer ${token}`,
+            ...(body ? { 'Content-Type': 'application/json' } : null),
+          },
+          body: body ? JSON.stringify(body) : undefined,
           signal: abort.signal,
         });
       } catch {
@@ -133,15 +148,18 @@ export function createSpotifyClient(
     return { ok: false, error: { kind: 'unauthorized' } };
   }
 
+  // Reading is never "restricted": the account itself was refused.
+  const readError = (error: ApiError): Result<never> => ({
+    ok: false,
+    error: error.kind === 'restricted' ? { kind: 'forbidden' } : error,
+  });
+
   return {
     getPlayback: async () => {
       // A player that reports no playback answers 204 without a body.
       const result = await request('GET', `${BASE}?additional_types=episode`);
       if (!result.ok) {
-        // Reading the state is never "restricted": the account itself was refused.
-        return result.error.kind === 'restricted'
-          ? { ok: false, error: { kind: 'forbidden' } }
-          : result;
+        return readError(result.error);
       }
       if (result.value.status === 204) {
         return { ok: true, value: null };
@@ -151,6 +169,35 @@ export function createSpotifyClient(
       } catch {
         return { ok: false, error: { kind: 'server' } };
       }
+    },
+
+    getDevices: async () => {
+      const result = await request('GET', `${BASE}/devices`);
+      if (!result.ok) {
+        return readError(result.error);
+      }
+      try {
+        const { devices } = await result.value.json();
+        return {
+          ok: true,
+          // A device without an ID cannot be chosen.
+          value: devices
+            .filter((device: any) => device.id)
+            .map((device: any) => ({
+              id: device.id,
+              name: device.name,
+              active: device.is_active === true,
+              restricted: device.is_restricted === true,
+            })),
+        };
+      } catch {
+        return { ok: false, error: { kind: 'server' } };
+      }
+    },
+
+    transfer: async (deviceId) => {
+      const result = await request('PUT', BASE, { device_ids: [deviceId] });
+      return result.ok ? { ok: true, value: null } : result;
     },
 
     send: async (command) => {

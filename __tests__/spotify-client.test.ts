@@ -94,6 +94,25 @@ describe('spotify client', () => {
     expect(await client.getPlayback()).toEqual({ ok: false, error: { kind: 'forbidden' } });
   });
 
+  it('vypíše zařízení s ID a přepne na vybrané', async () => {
+    const list = {
+      devices: [
+        { id: 'tv', name: 'Televize', is_active: true, is_restricted: false },
+        { id: null, name: 'Bez ID' },
+      ],
+    };
+    const { client, fetchFn } = setup(reply(200, list), reply(204));
+    expect(await client.getDevices()).toEqual({
+      ok: true,
+      value: [{ id: 'tv', name: 'Televize', active: true, restricted: false }],
+    });
+    await client.transfer('tv');
+    expect(fetchFn).toHaveBeenLastCalledWith(
+      'https://api.spotify.com/v1/me/player',
+      expect.objectContaining({ method: 'PUT', body: '{"device_ids":["tv"]}' }),
+    );
+  });
+
   it('posun pošle pozici v celých milisekundách', async () => {
     const { client, fetchFn } = setup(reply(204));
     expect(await client.seek(12_345.6)).toEqual({ ok: true, value: null });

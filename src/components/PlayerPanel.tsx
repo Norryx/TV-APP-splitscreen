@@ -62,7 +62,7 @@ export function PlayerPanel() {
   } else if (playback) {
     content = <NowPlaying playback={playback} />;
   } else if (playback === null) {
-    content = <Message title="Nic nehraje" hint="Spusť Spotify na TV nebo v mobilu" />;
+    content = <Message title="Nic nehraje" hint="Spusť Spotify, zařízení vybereš v Nastavení" />;
   } else if (status === 'loggedIn' && !problem) {
     content = <Message title="Načítám Spotify…" />;
   }

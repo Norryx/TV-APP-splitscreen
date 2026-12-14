@@ -12,6 +12,11 @@ interface DashboardState {
   closeMenu: () => void;
 }
 
+export const SEEK_STEP_MS = 10_000;
+export const SEEK_REPEAT_MS = 700;
+/** Stops the repeating even if the release of the key never arrives. */
+const SEEK_MAX_STEPS = 30;
+
 const wrap = (value: number, length: number) => (value + length) % length;
 
 /** The deck menu lists the decks followed by these rows. */
@@ -44,10 +49,32 @@ export const useDashboardStore = create<DashboardState>()((set, get) => {
     }
   };
 
+  let seekTimer: ReturnType<typeof setInterval> | undefined;
+
+  const stopSeeking = () => {
+    clearInterval(seekTimer);
+    seekTimer = undefined;
+  };
+
+  const startSeeking = () => {
+    stopSeeking();
+    let steps = 0;
+    const step = () => {
+      void usePlayerStore.getState().seekBy(SEEK_STEP_MS);
+      if (++steps >= SEEK_MAX_STEPS) {
+        stopSeeking();
+      }
+    };
+    seekTimer = setInterval(step, SEEK_REPEAT_MS);
+    step();
+  };
+
   return {
     menuOpen: false,
     menuIndex: 0,
     handleAction: (action) => {
+      // Any other key, or releasing the held one, ends the seeking.
+      stopSeeking();
       const { menuOpen } = get();
       const auth = useAuthStore.getState();
       if (auth.login) {
@@ -59,7 +86,8 @@ export const useDashboardStore = create<DashboardState>()((set, get) => {
         return;
       }
       if (menuOpen) {
-        handleMenuAction(action);
+        // In the list a held arrow moves like a short press.
+        handleMenuAction(action === 'seekForwardEnd' ? 'nextTrack' : action);
         return;
       }
       if (action === 'select' && auth.status === 'loggedOut') {
@@ -80,6 +108,9 @@ export const useDashboardStore = create<DashboardState>()((set, get) => {
           break;
         case 'nextTrack':
           if (loggedIn) void player.next();
+          break;
+        case 'seekForwardStart':
+          if (loggedIn) startSeeking();
           break;
         case 'select':
         case 'togglePlayback':

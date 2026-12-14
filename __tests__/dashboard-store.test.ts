@@ -1,7 +1,7 @@
 import { useDeckStore } from '../src/decks/useDeckStore';
 import { useAuthStore } from '../src/spotify/useAuthStore';
 import { usePlayerStore } from '../src/spotify/usePlayerStore';
-import { useDashboardStore } from '../src/state/dashboardStore';
+import { SEEK_REPEAT_MS, SEEK_STEP_MS, useDashboardStore } from '../src/state/dashboardStore';
 
 jest.mock('../src/decks/expoStorage', () => ({
   expoStorage: jest.requireActual('./memoryStorage').memoryStorage(),
@@ -49,6 +49,21 @@ describe('dashboard store', () => {
     expect(mocks.toggle).toHaveBeenCalledTimes(2);
     expect(mocks.play).toHaveBeenCalledTimes(1);
     expect(mocks.pause).toHaveBeenCalledTimes(1);
+  });
+
+  it('podržení posouvá po 10 s, dokud se tlačítko nepustí', () => {
+    jest.useFakeTimers();
+    const mocks = player();
+    const seekBy = jest.fn();
+    usePlayerStore.setState({ seekBy });
+    useAuthStore.setState({ status: 'loggedIn' });
+    state().handleAction('seekForwardStart');
+    jest.advanceTimersByTime(2 * SEEK_REPEAT_MS);
+    state().handleAction('seekForwardEnd');
+    jest.advanceTimersByTime(5 * SEEK_REPEAT_MS);
+    expect(seekBy.mock.calls).toEqual([[SEEK_STEP_MS], [SEEK_STEP_MS], [SEEK_STEP_MS]]);
+    expect(mocks.next).not.toHaveBeenCalled();
+    jest.useRealTimers();
   });
 
   it('odhlášený: OK otevře přihlášení, ostatní klávesy ho neovlivní', () => {

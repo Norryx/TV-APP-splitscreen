@@ -23,13 +23,15 @@ function setup() {
   let current: Playback | null = playing;
   const getPlayback = jest.fn(async (): Promise<Result<Playback | null>> => ok(current));
   const send = jest.fn(async (): Promise<Result<null>> => ok(null));
+  const seek = jest.fn(async (_positionMs: number): Promise<Result<null>> => ok(null));
   const onUnauthorized = jest.fn();
-  const client: SpotifyClient = { getPlayback, send };
+  const client: SpotifyClient = { getPlayback, send, seek };
   const store = createPlayerStore(client, onUnauthorized);
   return {
     store,
     getPlayback,
     send,
+    seek,
     onUnauthorized,
     set: (next: Playback | null) => (current = next),
   };
@@ -160,6 +162,30 @@ describe('player store', () => {
     store.getState().start();
     await tick();
     expect(onUnauthorized).toHaveBeenCalled();
+  });
+
+  it('posun jde dopředu od odhadované pozice a stará odpověď ho nevrátí', async () => {
+    const { store, seek, set } = setup();
+    set({ ...playing, durationMs: 100_000 });
+    store.getState().start();
+    await tick();
+    await tick(400);
+    await store.getState().seekBy(10_000);
+    expect(seek).toHaveBeenLastCalledWith(10_900);
+    await tick(400);
+    expect(store.getState().playback?.progressMs).toBeGreaterThanOrEqual(10_900);
+    await store.getState().seekBy(10_000);
+    expect(seek.mock.calls[1][0]).toBeGreaterThanOrEqual(21_300);
+  });
+
+  it('posun nepřeskočí přes konec skladby', async () => {
+    const { store, seek } = setup();
+    store.getState().start();
+    await tick();
+    await store.getState().seekBy(60_000);
+    expect(seek).toHaveBeenLastCalledWith(9_000);
+    await store.getState().seekBy(60_000);
+    expect(seek).toHaveBeenCalledTimes(1);
   });
 
   it('po odhlášení pozdní odpověď nevrátí starou skladbu', async () => {

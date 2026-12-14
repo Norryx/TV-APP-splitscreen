@@ -3,6 +3,8 @@ export type RemoteAction =
   | 'nextSlide'
   | 'previousTrack'
   | 'nextTrack'
+  | 'seekForwardStart'
+  | 'seekForwardEnd'
   | 'select'
   | 'togglePlayback'
   | 'play'
@@ -15,9 +17,11 @@ export interface RemoteEvent {
   eventKeyAction?: number | string;
 }
 
+const KEY_DOWN = 0;
 const KEY_UP = 1;
 
 // Holding a key slightly longer turns "left" into "longLeft", so both do the same.
+// The exception is holding "next track", which seeks within the track.
 const ACTIONS: Record<string, RemoteAction> = {
   left: 'previousSlide',
   longLeft: 'previousSlide',
@@ -28,9 +32,9 @@ const ACTIONS: Record<string, RemoteAction> = {
   channelUp: 'previousTrack',
   longChannelUp: 'previousTrack',
   down: 'nextTrack',
-  longDown: 'nextTrack',
+  longDown: 'seekForwardEnd',
   channelDown: 'nextTrack',
-  longChannelDown: 'nextTrack',
+  longChannelDown: 'seekForwardEnd',
   previous: 'previousTrack',
   next: 'nextTrack',
   select: 'select',
@@ -43,9 +47,11 @@ const ACTIONS: Record<string, RemoteAction> = {
 };
 
 export function mapRemoteEvent(event: RemoteEvent): RemoteAction | null {
-  // Long presses are reported on key down and key up; react once, on key up.
-  if (Number(event.eventKeyAction) !== KEY_UP) {
-    return null;
+  const action = Object.hasOwn(ACTIONS, event.eventType) ? ACTIONS[event.eventType] : null;
+  const keyAction = Number(event.eventKeyAction);
+  // Long presses are reported on key down and key up. Only seeking needs both.
+  if (keyAction === KEY_DOWN) {
+    return action === 'seekForwardEnd' ? 'seekForwardStart' : null;
   }
-  return Object.hasOwn(ACTIONS, event.eventType) ? ACTIONS[event.eventType] : null;
+  return keyAction === KEY_UP ? action : null;
 }

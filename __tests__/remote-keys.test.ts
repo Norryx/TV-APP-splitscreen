@@ -26,6 +26,12 @@ describe('mapRemoteEvent', () => {
     expect(release('longSelect')).toBe('select');
   });
 
+  it('podržení další skladby přetáčí od stisku do uvolnění', () => {
+    expect(mapRemoteEvent({ eventType: 'longDown', eventKeyAction: 0 })).toBe('seekForwardStart');
+    expect(release('longDown')).toBe('seekForwardEnd');
+    expect(release('down')).toBe('nextTrack');
+  });
+
   it('reaguje jen na uvolnění tlačítka', () => {
     expect(mapRemoteEvent({ eventType: 'longRight', eventKeyAction: 0 })).toBeNull();
   });

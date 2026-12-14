@@ -94,6 +94,15 @@ describe('spotify client', () => {
     expect(await client.getPlayback()).toEqual({ ok: false, error: { kind: 'forbidden' } });
   });
 
+  it('posun pošle pozici v celých milisekundách', async () => {
+    const { client, fetchFn } = setup(reply(204));
+    expect(await client.seek(12_345.6)).toEqual({ ok: true, value: null });
+    expect(fetchFn).toHaveBeenCalledWith(
+      'https://api.spotify.com/v1/me/player/seek?position_ms=12346',
+      expect.objectContaining({ method: 'PUT' }),
+    );
+  });
+
   it('pošle správnou metodu a přijme i 200', async () => {
     const { client, fetchFn } = setup(reply(200), reply(204));
     expect(await client.send('play')).toEqual({ ok: true, value: null });

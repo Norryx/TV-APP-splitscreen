@@ -34,6 +34,7 @@ export interface SpotifyClient {
   /** Null when no device is active. */
   getPlayback(): Promise<Result<Playback | null>>;
   send(command: Command): Promise<Result<null>>;
+  seek(positionMs: number): Promise<Result<null>>;
 }
 
 const BASE = 'https://api.spotify.com/v1/me/player';
@@ -154,6 +155,11 @@ export function createSpotifyClient(
 
     send: async (command) => {
       const result = await request(METHODS[command], `${BASE}/${command}`);
+      return result.ok ? { ok: true, value: null } : result;
+    },
+
+    seek: async (positionMs) => {
+      const result = await request('PUT', `${BASE}/seek?position_ms=${Math.round(positionMs)}`);
       return result.ok ? { ok: true, value: null } : result;
     },
   };

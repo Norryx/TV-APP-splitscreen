@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 
-import type { ApiError, Command, Playback, SpotifyClient } from './client';
+import type { ApiError, Playback, SpotifyClient } from './client';
 
 export interface PlayerState {
   /** Undefined until the first answer, null when no device is active. */
@@ -16,6 +16,7 @@ export interface PlayerState {
   pause: () => Promise<void>;
   next: () => Promise<void>;
   previous: () => Promise<void>;
+  seekBy: (deltaMs: number) => Promise<void>;
 }
 
 // Spotify does not publish its quota, so only a playing track is polled every second.
@@ -39,6 +40,14 @@ export function createPlayerStore(client: SpotifyClient, onUnauthorized: () => v
   let noticeUntil = 0;
   let expected: { isPlaying: boolean; until: number } | null = null;
   let skip: { from: string | null; until: number } | null = null;
+  let seek: { itemId: string | null; position: number; at: number; until: number } | null = null;
+  let seeking = false;
+  /** When the shown progress was true, to estimate the position between polls. */
+  let progressAt = 0;
+
+  /** Where a track that was at `progressMs` at time `at` is now. */
+  const advanced = (progressMs: number, at: number, playback: Playback) =>
+    playback.isPlaying ? Math.min(progressMs + Date.now() - at, playback.durationMs) : progressMs;
 
   return create<PlayerState>()((set, get) => {
     const schedule = (delay: number) => {
@@ -117,6 +126,17 @@ export function createPlayerStore(client: SpotifyClient, onUnauthorized: () => v
       } else {
         expected = null;
       }
+      // Right after a seek Spotify may still report the position from before it.
+      if (seek && playback && playback.itemId === seek.itemId && Date.now() < seek.until) {
+        if (playback.progressMs < seek.position) {
+          playback = { ...playback, progressMs: advanced(seek.position, seek.at, playback) };
+        } else {
+          seek = null;
+        }
+      } else {
+        seek = null;
+      }
+      progressAt = Date.now();
       set({ playback, skipping: false });
       if (Date.now() >= noticeUntil) {
         set({ problem: null });
@@ -140,7 +160,10 @@ export function createPlayerStore(client: SpotifyClient, onUnauthorized: () => v
       schedule(interval());
     }
 
-    const send = async (command: Command, optimistic: (playback: Playback) => Playback) => {
+    const send = async (
+      command: () => ReturnType<SpotifyClient['send']>,
+      optimistic: (playback: Playback) => Playback,
+    ) => {
       if (Date.now() < blockedUntil) {
         return;
       }
@@ -150,7 +173,7 @@ export function createPlayerStore(client: SpotifyClient, onUnauthorized: () => v
       if (before) {
         set({ playback: optimistic(before) });
       }
-      const result = await client.send(command);
+      const result = await command();
       commands++;
       if (currentRun !== run) {
         return;
@@ -158,6 +181,7 @@ export function createPlayerStore(client: SpotifyClient, onUnauthorized: () => v
       if (!result.ok) {
         expected = null;
         skip = null;
+        seek = null;
         set({ playback: before, skipping: false });
         fail(result.error, true);
       }
@@ -166,7 +190,10 @@ export function createPlayerStore(client: SpotifyClient, onUnauthorized: () => v
 
     const setPlaying = async (isPlaying: boolean) => {
       expected = { isPlaying, until: Date.now() + SETTLE_MS };
-      await send(isPlaying ? 'play' : 'pause', (playback) => ({ ...playback, isPlaying }));
+      await send(
+        () => client.send(isPlaying ? 'play' : 'pause'),
+        (playback) => ({ ...playback, isPlaying }),
+      );
     };
 
     const skipTo = async (command: 'next' | 'previous') => {
@@ -175,7 +202,38 @@ export function createPlayerStore(client: SpotifyClient, onUnauthorized: () => v
         skip = { from: playback.itemId, until: Date.now() + SETTLE_MS };
         set({ skipping: true });
       }
-      await send(command, (current) => ({ ...current, progressMs: 0 }));
+      seek = null;
+      await send(
+        () => client.send(command),
+        (current) => ({ ...current, progressMs: 0 }),
+      );
+    };
+
+    const seekBy = async (deltaMs: number) => {
+      const { playback } = get();
+      // Seeks are not guaranteed to arrive in order, so only one is under way.
+      if (!running || !playback || skip || seeking || Date.now() < blockedUntil) {
+        return;
+      }
+      const from = advanced(playback.progressMs, progressAt, playback);
+      // Seeking past the end would start the next track.
+      const position = Math.min(from + deltaMs, playback.durationMs - 1000);
+      if (position <= from) {
+        return;
+      }
+      seek = {
+        itemId: playback.itemId,
+        position,
+        at: Date.now(),
+        until: Date.now() + SETTLE_MS,
+      };
+      progressAt = Date.now();
+      seeking = true;
+      await send(
+        () => client.seek(position),
+        (current) => ({ ...current, progressMs: position }),
+      );
+      seeking = false;
     };
 
     const halt = () => {
@@ -184,6 +242,7 @@ export function createPlayerStore(client: SpotifyClient, onUnauthorized: () => v
       clearTimeout(timer);
       expected = null;
       skip = null;
+      seek = null;
     };
 
     return {
@@ -215,6 +274,7 @@ export function createPlayerStore(client: SpotifyClient, onUnauthorized: () => v
       pause: () => setPlaying(false),
       next: () => skipTo('next'),
       previous: () => skipTo('previous'),
+      seekBy,
     };
   });
 }

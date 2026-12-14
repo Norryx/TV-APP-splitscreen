@@ -1,0 +1,10 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "tv-dashboard-auth",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": { "enabled": false },
+  "kv_namespaces": [{ "binding": "SESSIONS", "id": "12e00c2d2f57425cbfa47a422bd0734d" }]
+}

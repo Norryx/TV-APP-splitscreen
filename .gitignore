@@ -15,6 +15,7 @@ expo-env.d.ts
 *.key
 *.pem
 .env*.local
+.dev.vars*
 .metro-health-check*
 npm-debug.*
 *.tsbuildinfo

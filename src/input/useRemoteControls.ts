@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { BackHandler, useTVEventHandler } from 'react-native';
 
+import { useAuthStore } from '../spotify/useAuthStore';
 import { useDashboardStore } from '../state/dashboardStore';
 import { mapRemoteEvent, type RemoteEvent } from './remoteKeys';
 
@@ -16,14 +17,16 @@ export function useRemoteControls() {
   useTVEventHandler(handleRemoteEvent);
 
   const menuOpen = useDashboardStore((state) => state.menuOpen);
+  const loginOpen = useAuthStore((state) => state.login !== null);
   useEffect(() => {
-    if (!menuOpen) {
+    if (!menuOpen && !loginOpen) {
       return;
     }
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      useAuthStore.getState().closeLogin();
       useDashboardStore.getState().closeMenu();
       return true;
     });
     return () => subscription.remove();
-  }, [menuOpen]);
+  }, [menuOpen, loginOpen]);
 }

@@ -4,11 +4,13 @@ import { StyleSheet, View } from 'react-native';
 
 import { DeckMenu } from './src/components/DeckMenu';
 import { DeckView } from './src/components/DeckView';
+import { LoginOverlay } from './src/components/LoginOverlay';
 import { PlayerPanel } from './src/components/PlayerPanel';
 import { useAutoAdvance } from './src/decks/useAutoAdvance';
 import { useDeckStore } from './src/decks/useDeckStore';
 import { RemoteFocusTarget } from './src/input/RemoteFocusTarget';
 import { useRemoteControls } from './src/input/useRemoteControls';
+import { useAuthStore } from './src/spotify/useAuthStore';
 import { colors } from './src/theme';
 
 export default function App() {
@@ -17,6 +19,7 @@ export default function App() {
 
   useEffect(() => {
     void useDeckStore.getState().start();
+    void useAuthStore.getState().start();
   }, []);
 
   return (
@@ -25,6 +28,7 @@ export default function App() {
       <DeckView />
       <PlayerPanel />
       <DeckMenu />
+      <LoginOverlay />
       <StatusBar hidden />
     </View>
   );

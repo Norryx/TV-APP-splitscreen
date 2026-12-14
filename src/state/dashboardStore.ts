@@ -2,6 +2,7 @@ import { create } from 'zustand';
 
 import { useDeckStore } from '../decks/useDeckStore';
 import type { RemoteAction } from '../input/remoteKeys';
+import { useAuthStore } from '../spotify/useAuthStore';
 import { MOCK_TRACKS } from './mockData';
 
 interface DashboardState {
@@ -48,8 +49,21 @@ export const useDashboardStore = create<DashboardState>()((set, get) => {
     menuIndex: 0,
     handleAction: (action) => {
       const { trackIndex, isPlaying, menuOpen } = get();
+      const auth = useAuthStore.getState();
+      if (auth.login) {
+        if (action === 'openSettings') {
+          auth.closeLogin();
+        } else if (action === 'select' && auth.login.step === 'expired') {
+          void auth.openLogin();
+        }
+        return;
+      }
       if (menuOpen) {
         handleMenuAction(action);
+        return;
+      }
+      if (action === 'select' && auth.status === 'loggedOut') {
+        void auth.openLogin();
         return;
       }
       switch (action) {

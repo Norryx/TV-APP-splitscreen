@@ -22,19 +22,29 @@ Tento README popisuje, **co musím zařídit já** (účty, nástroje, zařízen
 
 ## 2. Účty a klíče
 
+### Cloudflare Worker (přihlášení ke Spotify)
+Účet na Cloudflare (free tier stačí), pak:
+
+```bash
+cd worker
+npm install
+npx wrangler login
+npx wrangler kv namespace create SESSIONS   # vypsané id patří do wrangler.jsonc
+npx wrangler deploy                          # vypíše adresu Workeru
+npx wrangler secret put SPOTIFY_CLIENT_ID
+```
+
+Adresu Workeru ulož do `.env` v kořeni jako `EXPO_PUBLIC_AUTH_WORKER_URL`.
+
 ### Spotify Developer
-1. https://developer.spotify.com/dashboard → **Create app**.
-2. API: zaškrtnout **Web API**.
-3. Redirect URI: `https://<worker-name>.<subdomena>.workers.dev/callback` (doplnit po nasazení Workeru; pro lokální test i `http://127.0.0.1:8787/callback`).
-4. V **User Management** přidat svůj Spotify účet (aplikace je v development mode).
-5. Poznamenat si **Client ID** (a Client Secret – jde jen do Worker secrets).
-6. Účet musí mít **Spotify Premium** (ovládání přehrávání přes API).
+1. https://developer.spotify.com/dashboard → **Create app**, zaškrtnout **Web API**.
+2. Redirect URI: `<adresa-workeru>/callback`, pro `wrangler dev` i `http://127.0.0.1:8787/callback`.
+3. V **User Management** přidat svůj účet. Je potřeba **Spotify Premium**.
+4. **Client ID** patří jen do Workeru (viz výše). Client Secret se nepoužívá (PKCE).
 
-> Podmínky development mode se měnily – při registraci si je ověř.
+Přihlášení na TV: stisknout OK, naskenovat QR telefonem, porovnat kód a potvrdit. Spotify ho po 180 dnech vyžaduje znovu.
 
-### Cloudflare
-- Účet (free tier stačí), Workers + **KV namespace** pro dočasné OAuth session.
-- Secrets nastavit přes `wrangler secret put SPOTIFY_CLIENT_SECRET` – nikdy do repa.
+> Podmínky development mode se měnily, při registraci si je ověř.
 
 ### Google Drive (prezentace)
 1. Na Drive vytvořit složku např. **TV prezentace** → Sdílet → *Kdokoli s odkazem* → *Čtenář*.
@@ -113,8 +123,7 @@ Aby se Claude neptal na každý běžný příkaz:
 
 ### `.env.example` (commitnout) / `.env` (necommitovat)
 ```
-SPOTIFY_CLIENT_ID=
-AUTH_WORKER_URL=
+EXPO_PUBLIC_AUTH_WORKER_URL=
 EXPO_PUBLIC_GOOGLE_API_KEY=
 EXPO_PUBLIC_DRIVE_FOLDER_ID=
 ```
@@ -126,7 +135,7 @@ Přidat: `.env`, `android/`, `ios/` (pokud prebuild generuji), `*.apk`, `.wrangl
 
 - [ ] Node, JDK 17, Android Studio, Chromecast se zapnutým laděním přes síť
 - [ ] `adb devices` vidí Chromecast
-- [ ] Spotify app vytvořená, Client ID v `.env`, můj účet v User Management
+- [ ] Spotify app vytvořená, Client ID ve Workeru, můj účet v User Management
 - [ ] Cloudflare účet + `wrangler login`
 - [ ] Drive složka sdílená odkazem, Drive API key v `.env`, testovací PDF ve složce
 - [ ] GitHub repo, v něm `SPEC.md`, `CLAUDE.md`, `README.md`, `.env.example`, `.gitignore`
@@ -142,5 +151,6 @@ npm start                # jen Metro, když už je aplikace nainstalovaná
 npm run lint
 npm run typecheck
 npm test
-adb shell input keyevent 82   # vývojářské menu (dlouhé Zpět otevírá Nastavení)
+cd worker && npm test   # testy Workeru
+adb shell input keyevent 82   # vývojářské menu (dlouhé Zpět otevírá seznam prezentací)
 ```

@@ -1,5 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 
+import { useAuthStore } from '../spotify/useAuthStore';
 import { useDashboardStore } from '../state/dashboardStore';
 import { MOCK_TRACKS } from '../state/mockData';
 import { colors } from '../theme';
@@ -15,6 +16,17 @@ export function PlayerPanel() {
   const trackIndex = useDashboardStore((state) => state.trackIndex);
   const isPlaying = useDashboardStore((state) => state.isPlaying);
   const track = MOCK_TRACKS[trackIndex];
+  const status = useAuthStore((state) => state.status);
+  const problem = useAuthStore((state) => state.problem);
+
+  if (status === 'loggedOut') {
+    return (
+      <View style={styles.panel}>
+        <Text style={styles.title}>Spotify není připojené</Text>
+        <Text style={styles.status}>Stiskni OK pro přihlášení</Text>
+      </View>
+    );
+  }
 
   return (
     <View style={styles.panel}>
@@ -33,6 +45,9 @@ export function PlayerPanel() {
         <Text style={styles.time}>{formatTime(track.durationMs * MOCK_PROGRESS)}</Text>
         <Text style={styles.time}>{formatTime(track.durationMs)}</Text>
       </View>
+      {status === 'loggedIn' && (
+        <Text style={styles.account}>{problem ?? 'Spotify připojeno (ukázková data)'}</Text>
+      )}
     </View>
   );
 }
@@ -84,6 +99,11 @@ const styles = StyleSheet.create({
     marginTop: 6,
   },
   time: {
+    color: colors.textMuted,
+    fontSize: 16,
+  },
+  account: {
+    marginTop: 16,
     color: colors.textMuted,
     fontSize: 16,
   },

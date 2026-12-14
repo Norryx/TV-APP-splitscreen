@@ -1,10 +1,13 @@
 import { useDeckStore } from '../src/decks/useDeckStore';
+import { useAuthStore } from '../src/spotify/useAuthStore';
 import { useDashboardStore } from '../src/state/dashboardStore';
 import { MOCK_TRACKS } from '../src/state/mockData';
 
 jest.mock('../src/decks/expoStorage', () => ({
   expoStorage: jest.requireActual('./memoryStorage').memoryStorage(),
 }));
+
+jest.mock('../src/spotify/platform', () => ({ platform: {} }));
 
 const state = () => useDashboardStore.getState();
 const decks = [
@@ -15,6 +18,7 @@ const decks = [
 beforeEach(() => {
   useDashboardStore.setState(useDashboardStore.getInitialState(), true);
   useDeckStore.setState(useDeckStore.getInitialState(), true);
+  useAuthStore.setState(useAuthStore.getInitialState(), true);
 });
 
 describe('dashboard store', () => {
@@ -32,6 +36,21 @@ describe('dashboard store', () => {
     expect(state().isPlaying).toBe(true);
     state().handleAction('togglePlayback');
     expect(state().isPlaying).toBe(false);
+  });
+
+  it('odhlášený: OK otevře přihlášení, ostatní klávesy ho neovlivní', () => {
+    const openLogin = jest.fn();
+    const closeLogin = jest.fn();
+    useAuthStore.setState({ status: 'loggedOut', openLogin, closeLogin });
+    state().handleAction('select');
+    expect(openLogin).toHaveBeenCalled();
+
+    useAuthStore.setState({ login: { step: 'preparing' } });
+    state().handleAction('nextTrack');
+    expect(state().trackIndex).toBe(0);
+    state().handleAction('openSettings');
+    expect(closeLogin).toHaveBeenCalled();
+    expect(state().menuOpen).toBe(false);
   });
 
   it('v seznamu vybírá šipkami a nemění hudbu ani slidy', () => {

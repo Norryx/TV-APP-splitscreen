@@ -1,53 +1,80 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Image, StyleSheet, Text, View } from 'react-native';
 
+import type { Playback } from '../spotify/client';
 import { useAuthStore } from '../spotify/useAuthStore';
-import { useDashboardStore } from '../state/dashboardStore';
-import { MOCK_TRACKS } from '../state/mockData';
+import { usePlayerStore } from '../spotify/usePlayerStore';
 import { colors } from '../theme';
-
-const MOCK_PROGRESS = 0.4;
 
 function formatTime(ms: number) {
   const seconds = Math.floor(ms / 1000);
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 }
 
-export function PlayerPanel() {
-  const trackIndex = useDashboardStore((state) => state.trackIndex);
-  const isPlaying = useDashboardStore((state) => state.isPlaying);
-  const track = MOCK_TRACKS[trackIndex];
-  const status = useAuthStore((state) => state.status);
-  const problem = useAuthStore((state) => state.problem);
+function NowPlaying({ playback }: { playback: Playback }) {
+  const skipping = usePlayerStore((state) => state.skipping);
+  const { title, artist, coverUrl, isPlaying, deviceName, durationMs } = playback;
+  const progressMs = Math.min(playback.progressMs, durationMs);
+  const share = durationMs > 0 ? progressMs / durationMs : 0;
 
-  if (status === 'loggedOut') {
-    return (
-      <View style={styles.panel}>
-        <Text style={styles.title}>Spotify není připojené</Text>
-        <Text style={styles.status}>Stiskni OK pro přihlášení</Text>
+  return (
+    <View style={skipping && styles.dimmed}>
+      {coverUrl ? (
+        <Image source={{ uri: coverUrl }} style={styles.cover} />
+      ) : (
+        <View style={styles.cover} />
+      )}
+      <Text style={styles.title} numberOfLines={2}>
+        {title}
+      </Text>
+      <Text style={styles.artist} numberOfLines={1}>
+        {artist}
+      </Text>
+      <Text style={styles.status}>{isPlaying ? 'Hraje' : 'Pozastaveno'}</Text>
+      <View style={styles.progress}>
+        <View style={[styles.progressFill, { width: `${share * 100}%` }]} />
       </View>
-    );
+      <View style={styles.times}>
+        <Text style={styles.time}>{formatTime(progressMs)}</Text>
+        <Text style={styles.time}>{formatTime(durationMs)}</Text>
+      </View>
+      <Text style={styles.note} numberOfLines={1}>
+        {deviceName}
+      </Text>
+    </View>
+  );
+}
+
+function Message({ title, hint }: { title: string; hint?: string }) {
+  return (
+    <View>
+      <Text style={styles.title}>{title}</Text>
+      {hint && <Text style={styles.status}>{hint}</Text>}
+    </View>
+  );
+}
+
+export function PlayerPanel() {
+  const status = useAuthStore((state) => state.status);
+  const authProblem = useAuthStore((state) => state.problem);
+  const playback = usePlayerStore((state) => state.playback);
+  const playerProblem = usePlayerStore((state) => state.problem);
+  const problem = authProblem ?? playerProblem;
+
+  let content = null;
+  if (status === 'loggedOut') {
+    content = <Message title="Spotify není připojené" hint="Stiskni OK pro přihlášení" />;
+  } else if (playback) {
+    content = <NowPlaying playback={playback} />;
+  } else if (playback === null) {
+    content = <Message title="Nic nehraje" hint="Spusť Spotify na TV nebo v mobilu" />;
+  } else if (status === 'loggedIn' && !problem) {
+    content = <Message title="Načítám Spotify…" />;
   }
 
   return (
     <View style={styles.panel}>
-      <View style={[styles.cover, { backgroundColor: track.coverColor }]} />
-      <Text style={styles.title} numberOfLines={2}>
-        {track.title}
-      </Text>
-      <Text style={styles.artist} numberOfLines={1}>
-        {track.artist}
-      </Text>
-      <Text style={styles.status}>{isPlaying ? 'Hraje' : 'Pozastaveno'}</Text>
-      <View style={styles.progress}>
-        <View style={styles.progressFill} />
-      </View>
-      <View style={styles.times}>
-        <Text style={styles.time}>{formatTime(track.durationMs * MOCK_PROGRESS)}</Text>
-        <Text style={styles.time}>{formatTime(track.durationMs)}</Text>
-      </View>
-      {status === 'loggedIn' && (
-        <Text style={styles.account}>{problem ?? 'Spotify připojeno (ukázková data)'}</Text>
-      )}
+      {content}
+      {status === 'loggedIn' && problem && <Text style={styles.note}>{problem}</Text>}
     </View>
   );
 }
@@ -59,10 +86,12 @@ const styles = StyleSheet.create({
     padding: 24,
     backgroundColor: colors.panel,
   },
+  dimmed: { opacity: 0.5 },
   cover: {
     width: '100%',
     aspectRatio: 1,
     borderRadius: 12,
+    backgroundColor: colors.track,
   },
   title: {
     marginTop: 20,
@@ -89,7 +118,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.track,
   },
   progressFill: {
-    width: `${MOCK_PROGRESS * 100}%`,
     height: '100%',
     backgroundColor: colors.accent,
   },
@@ -102,7 +130,7 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
     fontSize: 16,
   },
-  account: {
+  note: {
     marginTop: 16,
     color: colors.textMuted,
     fontSize: 16,

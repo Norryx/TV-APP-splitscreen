@@ -3,11 +3,9 @@ import { create } from 'zustand';
 import { useDeckStore } from '../decks/useDeckStore';
 import type { RemoteAction } from '../input/remoteKeys';
 import { useAuthStore } from '../spotify/useAuthStore';
-import { MOCK_TRACKS } from './mockData';
+import { usePlayerStore } from '../spotify/usePlayerStore';
 
 interface DashboardState {
-  trackIndex: number;
-  isPlaying: boolean;
   menuOpen: boolean;
   menuIndex: number;
   handleAction: (action: RemoteAction) => void;
@@ -43,12 +41,10 @@ export const useDashboardStore = create<DashboardState>()((set, get) => {
   };
 
   return {
-    trackIndex: 0,
-    isPlaying: true,
     menuOpen: false,
     menuIndex: 0,
     handleAction: (action) => {
-      const { trackIndex, isPlaying, menuOpen } = get();
+      const { menuOpen } = get();
       const auth = useAuthStore.getState();
       if (auth.login) {
         if (action === 'openSettings') {
@@ -66,6 +62,8 @@ export const useDashboardStore = create<DashboardState>()((set, get) => {
         void auth.openLogin();
         return;
       }
+      const loggedIn = auth.status === 'loggedIn';
+      const player = usePlayerStore.getState();
       switch (action) {
         case 'previousSlide':
           useDeckStore.getState().stepPage(-1);
@@ -74,20 +72,20 @@ export const useDashboardStore = create<DashboardState>()((set, get) => {
           useDeckStore.getState().stepPage(1);
           break;
         case 'previousTrack':
-          set({ trackIndex: wrap(trackIndex - 1, MOCK_TRACKS.length) });
+          if (loggedIn) void player.previous();
           break;
         case 'nextTrack':
-          set({ trackIndex: wrap(trackIndex + 1, MOCK_TRACKS.length) });
+          if (loggedIn) void player.next();
           break;
         case 'select':
         case 'togglePlayback':
-          set({ isPlaying: !isPlaying });
+          if (loggedIn) void player.toggle();
           break;
         case 'play':
-          set({ isPlaying: true });
+          if (loggedIn) void player.play();
           break;
         case 'pause':
-          set({ isPlaying: false });
+          if (loggedIn) void player.pause();
           break;
         case 'openSettings': {
           const { decks, current } = useDeckStore.getState();

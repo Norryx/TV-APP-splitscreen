@@ -1,7 +1,7 @@
 import { useDeckStore } from '../src/decks/useDeckStore';
 import { useAuthStore } from '../src/spotify/useAuthStore';
+import { usePlayerStore } from '../src/spotify/usePlayerStore';
 import { useDashboardStore } from '../src/state/dashboardStore';
-import { MOCK_TRACKS } from '../src/state/mockData';
 
 jest.mock('../src/decks/expoStorage', () => ({
   expoStorage: jest.requireActual('./memoryStorage').memoryStorage(),
@@ -19,35 +19,49 @@ beforeEach(() => {
   useDashboardStore.setState(useDashboardStore.getInitialState(), true);
   useDeckStore.setState(useDeckStore.getInitialState(), true);
   useAuthStore.setState(useAuthStore.getInitialState(), true);
+  usePlayerStore.setState(usePlayerStore.getInitialState(), true);
 });
 
 describe('dashboard store', () => {
-  it('skladby se točí dokola', () => {
-    state().handleAction('previousTrack');
-    expect(state().trackIndex).toBe(MOCK_TRACKS.length - 1);
-    state().handleAction('nextTrack');
-    expect(state().trackIndex).toBe(0);
-  });
+  const player = () => {
+    const mocks = {
+      next: jest.fn(),
+      previous: jest.fn(),
+      toggle: jest.fn(),
+      play: jest.fn(),
+      pause: jest.fn(),
+    };
+    usePlayerStore.setState(mocks);
+    return mocks;
+  };
 
-  it('OK i media klávesy přepínají přehrávání', () => {
+  it('přihlášený: klávesy ovládají Spotify', () => {
+    const mocks = player();
+    useAuthStore.setState({ status: 'loggedIn' });
+    state().handleAction('previousTrack');
+    state().handleAction('nextTrack');
     state().handleAction('select');
-    expect(state().isPlaying).toBe(false);
-    state().handleAction('play');
-    expect(state().isPlaying).toBe(true);
     state().handleAction('togglePlayback');
-    expect(state().isPlaying).toBe(false);
+    state().handleAction('play');
+    state().handleAction('pause');
+    expect(mocks.previous).toHaveBeenCalledTimes(1);
+    expect(mocks.next).toHaveBeenCalledTimes(1);
+    expect(mocks.toggle).toHaveBeenCalledTimes(2);
+    expect(mocks.play).toHaveBeenCalledTimes(1);
+    expect(mocks.pause).toHaveBeenCalledTimes(1);
   });
 
   it('odhlášený: OK otevře přihlášení, ostatní klávesy ho neovlivní', () => {
     const openLogin = jest.fn();
     const closeLogin = jest.fn();
+    const mocks = player();
     useAuthStore.setState({ status: 'loggedOut', openLogin, closeLogin });
     state().handleAction('select');
     expect(openLogin).toHaveBeenCalled();
 
     useAuthStore.setState({ login: { step: 'preparing' } });
     state().handleAction('nextTrack');
-    expect(state().trackIndex).toBe(0);
+    expect(mocks.next).not.toHaveBeenCalled();
     state().handleAction('openSettings');
     expect(closeLogin).toHaveBeenCalled();
     expect(state().menuOpen).toBe(false);
@@ -55,14 +69,16 @@ describe('dashboard store', () => {
 
   it('v seznamu vybírá šipkami a nemění hudbu ani slidy', () => {
     const openDeck = jest.fn();
+    const mocks = player();
+    useAuthStore.setState({ status: 'loggedIn' });
     useDeckStore.setState({ decks, openDeck });
     state().handleAction('openSettings');
     state().handleAction('nextTrack');
     state().handleAction('select');
     expect(openDeck).toHaveBeenCalledWith('b');
     expect(state().menuOpen).toBe(false);
-    expect(state().trackIndex).toBe(0);
-    expect(state().isPlaying).toBe(true);
+    expect(mocks.next).not.toHaveBeenCalled();
+    expect(mocks.toggle).not.toHaveBeenCalled();
   });
 
   it('řádky pod seznamem obnoví složku a mění automatický posun', () => {

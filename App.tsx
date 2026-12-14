@@ -11,11 +11,13 @@ import { useDeckStore } from './src/decks/useDeckStore';
 import { RemoteFocusTarget } from './src/input/RemoteFocusTarget';
 import { useRemoteControls } from './src/input/useRemoteControls';
 import { useAuthStore } from './src/spotify/useAuthStore';
+import { usePlayerPolling } from './src/spotify/usePlayerPolling';
 import { colors } from './src/theme';
 
 export default function App() {
   useRemoteControls();
   useAutoAdvance();
+  usePlayerPolling();
 
   useEffect(() => {
     void useDeckStore.getState().start();

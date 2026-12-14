@@ -132,3 +132,14 @@ Přidat: `.env`, `android/`, `ios/` (pokud prebuild generuji), `*.apk`, `.wrangl
 - [ ] GitHub repo, v něm `SPEC.md`, `CLAUDE.md`, `README.md`, `.env.example`, `.gitignore`
 - [ ] MCP přidané a zelené v `/mcp`
 - [ ] Spustit: *„Přečti SPEC.md a CLAUDE.md a začni fází 1.“*
+
+## 7. Vývoj
+
+```bash
+npm install
+npx expo run:android     # build a instalace na připojené zařízení (TV režim zapíná app.json)
+npm start                # jen Metro, když už je aplikace nainstalovaná
+npm run lint
+npm run typecheck
+npm test
+```

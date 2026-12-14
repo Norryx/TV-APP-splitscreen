@@ -1,0 +1,23 @@
+{
+  "expo": {
+    "name": "TV Dashboard",
+    "slug": "tv-dashboard",
+    "version": "1.0.0",
+    "orientation": "landscape",
+    "icon": "./assets/icon.png",
+    "android": {
+      "package": "com.norryx.tvdashboard",
+      "predictiveBackGestureEnabled": false
+    },
+    "plugins": [
+      [
+        "@react-native-tvos/config-tv",
+        {
+          "isTV": true,
+          "androidTVBanner": "./assets/tv-banner.png",
+          "androidTVIcon": "./assets/icon.png"
+        }
+      ]
+    ]
+  }
+}

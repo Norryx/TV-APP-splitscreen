@@ -6,3 +6,16 @@ ios/
 node_modules/
 .expo/
 .claude/settings.local.json
+dist/
+web-build/
+expo-env.d.ts
+.kotlin/
+*.jks
+*.keystore
+*.key
+*.pem
+.env*.local
+.metro-health-check*
+npm-debug.*
+*.tsbuildinfo
+.DS_Store

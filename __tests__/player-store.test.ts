@@ -188,6 +188,21 @@ describe('player store', () => {
     expect(seek).toHaveBeenCalledTimes(1);
   });
 
+  it('posun zpět skončí na začátku a stará odpověď ho nevrátí', async () => {
+    const { store, seek, set } = setup();
+    set({ ...playing, durationMs: 100_000, progressMs: 30_000, isPlaying: false });
+    store.getState().start();
+    await tick();
+    await store.getState().seekBy(-10_000);
+    expect(seek).toHaveBeenLastCalledWith(20_000);
+    await tick(400);
+    expect(store.getState().playback?.progressMs).toBe(20_000);
+    await store.getState().seekBy(-60_000);
+    expect(seek).toHaveBeenLastCalledWith(0);
+    await store.getState().seekBy(-10_000);
+    expect(seek).toHaveBeenCalledTimes(2);
+  });
+
   it('po odhlášení pozdní odpověď nevrátí starou skladbu', async () => {
     const { store, getPlayback } = setup();
     let answer: (result: Result<Playback | null>) => void = () => {};

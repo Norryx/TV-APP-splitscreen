@@ -3,8 +3,13 @@ export type RemoteAction =
   | 'nextSlide'
   | 'previousTrack'
   | 'nextTrack'
-  | 'seekForwardStart'
-  | 'seekForwardEnd'
+  /** The up and down keys, kept apart from the media keys: they also move in lists. */
+  | 'up'
+  | 'down'
+  | 'upHoldStart'
+  | 'upHoldEnd'
+  | 'downHoldStart'
+  | 'downHoldEnd'
   | 'select'
   | 'togglePlayback'
   | 'play'
@@ -20,21 +25,26 @@ export interface RemoteEvent {
 const KEY_DOWN = 0;
 const KEY_UP = 1;
 
+const HOLD_STARTS: Partial<Record<RemoteAction, RemoteAction>> = {
+  upHoldEnd: 'upHoldStart',
+  downHoldEnd: 'downHoldStart',
+};
+
 // Holding a key slightly longer turns "left" into "longLeft", so both do the same.
-// The exception is holding "next track", which seeks within the track.
+// The exception is holding up or down, which seeks within the track.
 const ACTIONS: Record<string, RemoteAction> = {
   left: 'previousSlide',
   longLeft: 'previousSlide',
   right: 'nextSlide',
   longRight: 'nextSlide',
-  up: 'previousTrack',
-  longUp: 'previousTrack',
-  channelUp: 'previousTrack',
-  longChannelUp: 'previousTrack',
-  down: 'nextTrack',
-  longDown: 'seekForwardEnd',
-  channelDown: 'nextTrack',
-  longChannelDown: 'seekForwardEnd',
+  up: 'up',
+  longUp: 'upHoldEnd',
+  channelUp: 'up',
+  longChannelUp: 'upHoldEnd',
+  down: 'down',
+  longDown: 'downHoldEnd',
+  channelDown: 'down',
+  longChannelDown: 'downHoldEnd',
   previous: 'previousTrack',
   next: 'nextTrack',
   select: 'select',
@@ -51,7 +61,7 @@ export function mapRemoteEvent(event: RemoteEvent): RemoteAction | null {
   const keyAction = Number(event.eventKeyAction);
   // Long presses are reported on key down and key up. Only seeking needs both.
   if (keyAction === KEY_DOWN) {
-    return action === 'seekForwardEnd' ? 'seekForwardStart' : null;
+    return (action && HOLD_STARTS[action]) ?? null;
   }
   return keyAction === KEY_UP ? action : null;
 }

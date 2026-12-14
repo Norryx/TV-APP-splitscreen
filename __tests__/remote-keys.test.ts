@@ -6,10 +6,10 @@ describe('mapRemoteEvent', () => {
   it.each<[string, RemoteAction]>([
     ['left', 'previousSlide'],
     ['right', 'nextSlide'],
-    ['up', 'previousTrack'],
-    ['down', 'nextTrack'],
-    ['channelUp', 'previousTrack'],
-    ['channelDown', 'nextTrack'],
+    ['up', 'up'],
+    ['down', 'down'],
+    ['channelUp', 'up'],
+    ['channelDown', 'down'],
     ['previous', 'previousTrack'],
     ['next', 'nextTrack'],
     ['select', 'select'],
@@ -26,10 +26,12 @@ describe('mapRemoteEvent', () => {
     expect(release('longSelect')).toBe('select');
   });
 
-  it('podržení další skladby přetáčí od stisku do uvolnění', () => {
-    expect(mapRemoteEvent({ eventType: 'longDown', eventKeyAction: 0 })).toBe('seekForwardStart');
-    expect(release('longDown')).toBe('seekForwardEnd');
-    expect(release('down')).toBe('nextTrack');
+  it('podržení nahoru a dolů hlásí stisk i uvolnění', () => {
+    const press = (eventType: string) => mapRemoteEvent({ eventType, eventKeyAction: 0 });
+    expect(press('longUp')).toBe('upHoldStart');
+    expect(release('longUp')).toBe('upHoldEnd');
+    expect(press('longDown')).toBe('downHoldStart');
+    expect(release('longDown')).toBe('downHoldEnd');
   });
 
   it('reaguje jen na uvolnění tlačítka', () => {

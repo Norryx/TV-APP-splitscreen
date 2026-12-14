@@ -19,6 +19,16 @@ const SEEK_MAX_STEPS = 30;
 
 const wrap = (value: number, length: number) => (value + length) % length;
 
+/** How far each key moves the selection in the menu. */
+const MENU_STEPS: Partial<Record<RemoteAction, number>> = {
+  up: -1,
+  upHoldEnd: -1,
+  previousTrack: -1,
+  down: 1,
+  downHoldEnd: 1,
+  nextTrack: 1,
+};
+
 /** The deck menu lists the decks followed by these rows. */
 export const MENU_EXTRA_ROWS = ['refresh', 'autoAdvance', 'spotify'] as const;
 
@@ -29,10 +39,9 @@ export const useDashboardStore = create<DashboardState>()((set, get) => {
     // The list can shrink while the menu is open.
     const index = Math.min(get().menuIndex, rows - 1);
 
-    if (action === 'previousTrack') {
-      set({ menuIndex: wrap(index - 1, rows) });
-    } else if (action === 'nextTrack') {
-      set({ menuIndex: wrap(index + 1, rows) });
+    const step = MENU_STEPS[action];
+    if (step) {
+      set({ menuIndex: wrap(index + step, rows) });
     } else if (action === 'select') {
       if (index < decks.length) {
         set({ menuOpen: false });
@@ -56,11 +65,11 @@ export const useDashboardStore = create<DashboardState>()((set, get) => {
     seekTimer = undefined;
   };
 
-  const startSeeking = () => {
+  const startSeeking = (deltaMs: number) => {
     stopSeeking();
     let steps = 0;
     const step = () => {
-      void usePlayerStore.getState().seekBy(SEEK_STEP_MS);
+      void usePlayerStore.getState().seekBy(deltaMs);
       if (++steps >= SEEK_MAX_STEPS) {
         stopSeeking();
       }
@@ -86,8 +95,7 @@ export const useDashboardStore = create<DashboardState>()((set, get) => {
         return;
       }
       if (menuOpen) {
-        // In the list a held arrow moves like a short press.
-        handleMenuAction(action === 'seekForwardEnd' ? 'nextTrack' : action);
+        handleMenuAction(action);
         return;
       }
       if (action === 'select' && auth.status === 'loggedOut') {
@@ -103,14 +111,19 @@ export const useDashboardStore = create<DashboardState>()((set, get) => {
         case 'nextSlide':
           useDeckStore.getState().stepPage(1);
           break;
+        case 'down':
         case 'previousTrack':
           if (loggedIn) void player.previous();
           break;
+        case 'up':
         case 'nextTrack':
           if (loggedIn) void player.next();
           break;
-        case 'seekForwardStart':
-          if (loggedIn) startSeeking();
+        case 'upHoldStart':
+          if (loggedIn) startSeeking(SEEK_STEP_MS);
+          break;
+        case 'downHoldStart':
+          if (loggedIn) startSeeking(-SEEK_STEP_MS);
           break;
         case 'select':
         case 'togglePlayback':

@@ -40,7 +40,13 @@ export function createPlayerStore(client: SpotifyClient, onUnauthorized: () => v
   let noticeUntil = 0;
   let expected: { isPlaying: boolean; until: number } | null = null;
   let skip: { from: string | null; until: number } | null = null;
-  let seek: { itemId: string | null; position: number; at: number; until: number } | null = null;
+  let seek: {
+    itemId: string | null;
+    from: number;
+    position: number;
+    at: number;
+    until: number;
+  } | null = null;
   let seeking = false;
   /** When the shown progress was true, to estimate the position between polls. */
   let progressAt = 0;
@@ -128,7 +134,12 @@ export function createPlayerStore(client: SpotifyClient, onUnauthorized: () => v
       }
       // Right after a seek Spotify may still report the position from before it.
       if (seek && playback && playback.itemId === seek.itemId && Date.now() < seek.until) {
-        if (playback.progressMs < seek.position) {
+        // Stale means still on the old side of the jump, whichever way it went.
+        const stale =
+          seek.position > seek.from
+            ? playback.progressMs < seek.position
+            : playback.progressMs > (seek.from + seek.position) / 2;
+        if (stale) {
           playback = { ...playback, progressMs: advanced(seek.position, seek.at, playback) };
         } else {
           seek = null;
@@ -217,12 +228,14 @@ export function createPlayerStore(client: SpotifyClient, onUnauthorized: () => v
       }
       const from = advanced(playback.progressMs, progressAt, playback);
       // Seeking past the end would start the next track.
-      const position = Math.min(from + deltaMs, playback.durationMs - 1000);
-      if (position <= from) {
+      const position = Math.max(0, Math.min(from + deltaMs, playback.durationMs - 1000));
+      // Nothing to do at either end of the track.
+      if (deltaMs > 0 ? position <= from : position >= from) {
         return;
       }
       seek = {
         itemId: playback.itemId,
+        from,
         position,
         at: Date.now(),
         until: Date.now() + SETTLE_MS,

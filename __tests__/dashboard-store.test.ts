@@ -51,18 +51,44 @@ describe('dashboard store', () => {
     expect(mocks.pause).toHaveBeenCalledTimes(1);
   });
 
+  it('nahoru přeskočí na další skladbu a dolů na předchozí', () => {
+    const mocks = player();
+    useAuthStore.setState({ status: 'loggedIn' });
+    state().handleAction('up');
+    expect(mocks.next).toHaveBeenCalledTimes(1);
+    expect(mocks.previous).not.toHaveBeenCalled();
+    state().handleAction('down');
+    expect(mocks.previous).toHaveBeenCalledTimes(1);
+  });
+
+  it('v seznamu jde nahoru nahoru, i když ve hře znamená další skladbu', () => {
+    useDeckStore.setState({ decks });
+    state().handleAction('openSettings');
+    state().handleAction('down');
+    state().handleAction('downHoldEnd');
+    expect(state().menuIndex).toBe(2);
+    state().handleAction('up');
+    state().handleAction('upHoldEnd');
+    expect(state().menuIndex).toBe(0);
+  });
+
   it('podržení posouvá po 10 s, dokud se tlačítko nepustí', () => {
     jest.useFakeTimers();
     const mocks = player();
     const seekBy = jest.fn();
     usePlayerStore.setState({ seekBy });
     useAuthStore.setState({ status: 'loggedIn' });
-    state().handleAction('seekForwardStart');
+    state().handleAction('upHoldStart');
     jest.advanceTimersByTime(2 * SEEK_REPEAT_MS);
-    state().handleAction('seekForwardEnd');
+    state().handleAction('upHoldEnd');
     jest.advanceTimersByTime(5 * SEEK_REPEAT_MS);
     expect(seekBy.mock.calls).toEqual([[SEEK_STEP_MS], [SEEK_STEP_MS], [SEEK_STEP_MS]]);
     expect(mocks.next).not.toHaveBeenCalled();
+    seekBy.mockClear();
+    state().handleAction('downHoldStart');
+    state().handleAction('downHoldEnd');
+    expect(seekBy.mock.calls).toEqual([[-SEEK_STEP_MS]]);
+    expect(mocks.previous).not.toHaveBeenCalled();
     jest.useRealTimers();
   });
 

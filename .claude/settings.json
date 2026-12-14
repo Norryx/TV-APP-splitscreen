@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm *)",
+      "Bash(npx expo *)",
+      "Bash(adb *)",
+      "Bash(git status)",
+      "Bash(git diff *)",
+      "Bash(git add *)",
+      "Bash(git commit *)",
+      "Bash(wrangler dev*)"
+    ],
+    "deny": ["Bash(wrangler secret *)", "Read(.env)"]
+  }
+}

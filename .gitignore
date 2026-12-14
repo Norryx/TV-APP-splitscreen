@@ -1,0 +1,8 @@
+.env
+android/
+ios/
+*.apk
+.wrangler/
+node_modules/
+.expo/
+.claude/settings.local.json

@@ -1,0 +1,6 @@
+- Zadání: SPEC.md. Pracuj po fázích, po každé fázi commit + shrnutí.
+- Stack: Expo + react-native-tvos, TypeScript strict, Zustand.
+- Než použiješ API knihovny, ověř ho přes Context7.
+- UI testuj na fyzickém Chromecastu s Google TV (adb přes síť) přes mobile MCP (screenshot po každé změně layoutu).
+- Secrets jen v .env / wrangler secrets. Nikdy necommituj .env.
+- Příkazy: `npx expo run:android`, `npm test`, `npm run lint`, `cd worker && wrangler dev`.

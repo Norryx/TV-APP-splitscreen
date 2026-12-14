@@ -142,4 +142,5 @@ npm start                # jen Metro, když už je aplikace nainstalovaná
 npm run lint
 npm run typecheck
 npm test
+adb shell input keyevent 82   # vývojářské menu (dlouhé Zpět otevírá Nastavení)
 ```

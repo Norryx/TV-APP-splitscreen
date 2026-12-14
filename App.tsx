@@ -1,31 +1,31 @@
 import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+
+import { PlayerPanel } from './src/components/PlayerPanel';
+import { SettingsOverlay } from './src/components/SettingsOverlay';
+import { SlidePanel } from './src/components/SlidePanel';
+import { RemoteFocusTarget } from './src/input/RemoteFocusTarget';
+import { useRemoteControls } from './src/input/useRemoteControls';
+import { colors } from './src/theme';
 
 export default function App() {
+  useRemoteControls();
+
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>TV Dashboard</Text>
-      <Text style={styles.subtitle}>Prezentace a Spotify na jedné obrazovce</Text>
+    <View style={styles.screen}>
+      <RemoteFocusTarget />
+      <SlidePanel />
+      <PlayerPanel />
+      <SettingsOverlay />
       <StatusBar hidden />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  screen: {
     flex: 1,
-    backgroundColor: '#101014',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  title: {
-    color: '#ffffff',
-    fontSize: 48,
-    fontWeight: '700',
-  },
-  subtitle: {
-    color: '#c8c8d0',
-    fontSize: 24,
-    marginTop: 12,
+    flexDirection: 'row',
+    backgroundColor: colors.background,
   },
 });

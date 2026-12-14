@@ -78,7 +78,9 @@ Workflow uživatele: Canva → Stáhnout → PDF → nahrát do sdílené Drive 
 3. **Prezentace** – Drive API výpis složky, stažení + cache PDF, render přes `react-native-pdf`, navigace D-padem, seznam prezentací, indikátor, auto-advance.
 4. **Spotify auth** – Cloudflare Worker (PKCE, KV, session ID), QR login na TV, uložení tokenů, refresh.
 5. **Spotify ovládání + panel** – polling stavu, next/prev/play/pause, obal alba, progress bar, stavy bez zařízení / chyba.
-6. **Settings** – Drive složka (QR z mobilu / ruční ID), výběr Spotify zařízení, interval auto-advance, odhlášení.
+6. **Settings** – Drive složka (QR z mobilu / ruční ID), výběr Spotify zařízení, interval auto-advance, odhlášení, volba rozložení:
+   - **Rozdělené** (výchozí): prezentace 75 %, Spotify panel 25 %.
+   - **Celá obrazovka**: prezentace 100 %, Spotify jako plovoucí „pill“ dole (ve stylu iPhonu) s obalem, názvem, interpretem, stavem a průběhem. Ovládání zůstává stejné, volba se pamatuje.
 7. **Build + nasazení** – release APK, návod na sideload přes ADB, volitelně nastavení jako výchozí launcher (Projectivy).
 8. **v2** – Canva Connect API (přímý výběr návrhů), Google Slides, poměr panelů nastavitelný, tmavý/světlý motiv.
 

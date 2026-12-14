@@ -38,9 +38,9 @@ Tento README popisuje, **co musím zařídit já** (účty, nástroje, zařízen
 
 ### Google Drive (prezentace)
 1. Na Drive vytvořit složku např. **TV prezentace** → Sdílet → *Kdokoli s odkazem* → *Čtenář*.
-2. ID složky = část URL za `/folders/` → do `.env` jako `DRIVE_FOLDER_ID` (nebo později přes QR v aplikaci).
+2. ID složky = část URL za `/folders/` → do `.env` jako `EXPO_PUBLIC_DRIVE_FOLDER_ID` (nebo později přes QR v aplikaci).
 3. https://console.cloud.google.com → nový projekt → povolit **Google Drive API** → Credentials → **API key**.
-4. Klíč omezit: *API restrictions* → jen Drive API. Uložit do `.env` jako `GOOGLE_API_KEY`.
+4. Klíč omezit: *API restrictions* → jen Drive API. Uložit do `.env` jako `EXPO_PUBLIC_GOOGLE_API_KEY`.
 5. Workflow: Canva → Stáhnout → **PDF** → nahrát do složky → na TV „Obnovit“.
 
 ### Expo (volitelně)
@@ -115,8 +115,8 @@ Aby se Claude neptal na každý běžný příkaz:
 ```
 SPOTIFY_CLIENT_ID=
 AUTH_WORKER_URL=
-GOOGLE_API_KEY=
-DRIVE_FOLDER_ID=
+EXPO_PUBLIC_GOOGLE_API_KEY=
+EXPO_PUBLIC_DRIVE_FOLDER_ID=
 ```
 
 ### `.gitignore`

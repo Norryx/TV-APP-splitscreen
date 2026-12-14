@@ -3,6 +3,7 @@ export type RemoteAction =
   | 'nextSlide'
   | 'previousTrack'
   | 'nextTrack'
+  | 'select'
   | 'togglePlayback'
   | 'play'
   | 'pause'
@@ -32,8 +33,8 @@ const ACTIONS: Record<string, RemoteAction> = {
   longChannelDown: 'nextTrack',
   previous: 'previousTrack',
   next: 'nextTrack',
-  select: 'togglePlayback',
-  longSelect: 'togglePlayback',
+  select: 'select',
+  longSelect: 'select',
   playPause: 'togglePlayback',
   longPlayPause: 'togglePlayback',
   play: 'play',

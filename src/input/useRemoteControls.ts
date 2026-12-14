@@ -15,15 +15,15 @@ function handleRemoteEvent(event: RemoteEvent) {
 export function useRemoteControls() {
   useTVEventHandler(handleRemoteEvent);
 
-  const settingsOpen = useDashboardStore((state) => state.settingsOpen);
+  const menuOpen = useDashboardStore((state) => state.menuOpen);
   useEffect(() => {
-    if (!settingsOpen) {
+    if (!menuOpen) {
       return;
     }
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-      useDashboardStore.getState().closeSettings();
+      useDashboardStore.getState().closeMenu();
       return true;
     });
     return () => subscription.remove();
-  }, [settingsOpen]);
+  }, [menuOpen]);
 }

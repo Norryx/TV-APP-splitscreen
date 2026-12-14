@@ -12,7 +12,7 @@ describe('mapRemoteEvent', () => {
     ['channelDown', 'nextTrack'],
     ['previous', 'previousTrack'],
     ['next', 'nextTrack'],
-    ['select', 'togglePlayback'],
+    ['select', 'select'],
     ['playPause', 'togglePlayback'],
     ['play', 'play'],
     ['pause', 'pause'],
@@ -23,7 +23,7 @@ describe('mapRemoteEvent', () => {
 
   it('bere lehce podržené tlačítko jako obyčejný stisk', () => {
     expect(release('longRight')).toBe('nextSlide');
-    expect(release('longSelect')).toBe('togglePlayback');
+    expect(release('longSelect')).toBe('select');
   });
 
   it('reaguje jen na uvolnění tlačítka', () => {

@@ -18,7 +18,9 @@
           "androidTVIcon": "./assets/icon.png"
         }
       ],
-      "./plugins/withBackLongPress"
+      "./plugins/withBackLongPress",
+      "@config-plugins/react-native-pdf",
+      "@config-plugins/react-native-blob-util"
     ]
   }
 }

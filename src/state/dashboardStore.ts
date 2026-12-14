@@ -4,12 +4,16 @@ import { useDeckStore } from '../decks/useDeckStore';
 import type { RemoteAction } from '../input/remoteKeys';
 import { useAuthStore } from '../spotify/useAuthStore';
 import { usePlayerStore } from '../spotify/usePlayerStore';
+import { menuRows, type MenuView } from './menu';
 
 interface DashboardState {
   menuOpen: boolean;
+  menuView: MenuView;
   menuIndex: number;
   handleAction: (action: RemoteAction) => void;
   closeMenu: () => void;
+  /** Short Back: one level up, then out of the menu. */
+  menuBack: () => void;
 }
 
 export const SEEK_STEP_MS = 10_000;
@@ -29,31 +33,21 @@ const MENU_STEPS: Partial<Record<RemoteAction, number>> = {
   nextTrack: 1,
 };
 
-/** The deck menu lists the decks followed by these rows. */
-export const MENU_EXTRA_ROWS = ['refresh', 'autoAdvance', 'spotify'] as const;
-
 export const useDashboardStore = create<DashboardState>()((set, get) => {
   const handleMenuAction = (action: RemoteAction) => {
-    const { decks, openDeck, refresh, cycleAutoAdvance } = useDeckStore.getState();
-    const rows = decks.length + MENU_EXTRA_ROWS.length;
+    const rows = menuRows(get().menuView);
     // The list can shrink while the menu is open.
-    const index = Math.min(get().menuIndex, rows - 1);
-
+    const index = Math.min(get().menuIndex, rows.length - 1);
     const step = MENU_STEPS[action];
+
     if (step) {
-      set({ menuIndex: wrap(index + step, rows) });
+      set({ menuIndex: wrap(index + step, rows.length) });
     } else if (action === 'select') {
-      if (index < decks.length) {
+      const next = rows[index].select();
+      if (next === 'close') {
         set({ menuOpen: false });
-        void openDeck(decks[index].id);
-      } else if (MENU_EXTRA_ROWS[index - decks.length] === 'refresh') {
-        void refresh();
-      } else if (MENU_EXTRA_ROWS[index - decks.length] === 'autoAdvance') {
-        cycleAutoAdvance();
-      } else {
-        const auth = useAuthStore.getState();
-        set({ menuOpen: false });
-        void (auth.status === 'loggedIn' ? auth.logout() : auth.openLogin());
+      } else if (next) {
+        set({ menuView: next, menuIndex: 0 });
       }
     }
   };
@@ -80,6 +74,7 @@ export const useDashboardStore = create<DashboardState>()((set, get) => {
 
   return {
     menuOpen: false,
+    menuView: 'main',
     menuIndex: 0,
     handleAction: (action) => {
       // Any other key, or releasing the held one, ends the seeking.
@@ -138,11 +133,12 @@ export const useDashboardStore = create<DashboardState>()((set, get) => {
         case 'openSettings': {
           const { decks, current } = useDeckStore.getState();
           const index = decks.findIndex((deck) => deck.id === current?.id);
-          set({ menuOpen: true, menuIndex: Math.max(index, 0) });
+          set({ menuOpen: true, menuView: 'main', menuIndex: Math.max(index, 0) });
           break;
         }
       }
     },
     closeMenu: () => set({ menuOpen: false }),
+    menuBack: () => set({ menuOpen: false }),
   };
 });

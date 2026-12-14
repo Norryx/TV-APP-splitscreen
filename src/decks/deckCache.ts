@@ -11,6 +11,8 @@ export interface DeckStorage {
   storedIds(): string[];
 }
 
+export type Layout = 'split' | 'full';
+
 export interface PersistedState {
   folderId: string;
   decks: DriveDeck[];
@@ -19,6 +21,7 @@ export interface PersistedState {
   lastDeckId: string | null;
   pages: Record<string, number>;
   autoAdvanceSec: number;
+  layout: Layout;
 }
 
 export const emptyState = (): PersistedState => ({
@@ -28,6 +31,7 @@ export const emptyState = (): PersistedState => ({
   lastDeckId: null,
   pages: {},
   autoAdvanceSec: 0,
+  layout: 'split',
 });
 
 export function loadState(storage: DeckStorage): PersistedState {

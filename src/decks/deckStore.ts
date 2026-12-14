@@ -7,6 +7,7 @@ import {
   loadState,
   removeStale,
   type DeckStorage,
+  type Layout,
   type PersistedState,
 } from './deckCache';
 
@@ -26,6 +27,7 @@ export interface DeckState {
   /** 0 until the viewer has loaded the document. */
   pageCount: number;
   autoAdvanceSec: number;
+  layout: Layout;
   /** True after a manual page change, which postpones the next automatic one. */
   manualHold: boolean;
   busy: string | null;
@@ -38,6 +40,7 @@ export interface DeckState {
   setPageCount: (count: number) => void;
   reportBrokenDeck: () => void;
   cycleAutoAdvance: () => void;
+  toggleLayout: () => void;
 }
 
 export interface DeckDependencies {
@@ -83,6 +86,7 @@ export function createDeckStore({ storage, source, listDecks }: DeckDependencies
       page: 1,
       pageCount: 0,
       autoAdvanceSec: 0,
+      layout: 'split',
       manualHold: false,
       busy: null,
       error: null,
@@ -90,10 +94,12 @@ export function createDeckStore({ storage, source, listDecks }: DeckDependencies
       start: async () => {
         persisted = loadState(storage);
         if (persisted.folderId !== source.folderId) {
-          persisted = { ...emptyState(), autoAdvanceSec: persisted.autoAdvanceSec };
+          const { autoAdvanceSec, layout } = persisted;
+          persisted = { ...emptyState(), autoAdvanceSec, layout };
           persisted.folderId = source.folderId;
         }
-        set({ decks: persisted.decks, autoAdvanceSec: persisted.autoAdvanceSec });
+        const { decks, autoAdvanceSec, layout } = persisted;
+        set({ decks, autoAdvanceSec, layout });
         // Show the cached deck right away, the network may be slow or missing.
         const last = persisted.decks.find((deck) => deck.id === persisted.lastDeckId);
         if (last && storage.hasDeck(last.id)) {
@@ -198,6 +204,12 @@ export function createDeckStore({ storage, source, listDecks }: DeckDependencies
         const autoAdvanceSec = AUTO_ADVANCE_OPTIONS[(index + 1) % AUTO_ADVANCE_OPTIONS.length];
         set({ autoAdvanceSec, manualHold: false });
         save({ autoAdvanceSec });
+      },
+
+      toggleLayout: () => {
+        const layout = get().layout === 'split' ? 'full' : 'split';
+        set({ layout });
+        save({ layout });
       },
     };
   });

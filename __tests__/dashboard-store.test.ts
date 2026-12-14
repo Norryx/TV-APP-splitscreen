@@ -2,6 +2,7 @@ import { useDeckStore } from '../src/decks/useDeckStore';
 import { useAuthStore } from '../src/spotify/useAuthStore';
 import { usePlayerStore } from '../src/spotify/usePlayerStore';
 import { SEEK_REPEAT_MS, SEEK_STEP_MS, useDashboardStore } from '../src/state/dashboardStore';
+import { menuRows } from '../src/state/menu';
 
 jest.mock('../src/decks/expoStorage', () => ({
   expoStorage: jest.requireActual('./memoryStorage').memoryStorage(),
@@ -10,6 +11,13 @@ jest.mock('../src/decks/expoStorage', () => ({
 jest.mock('../src/spotify/platform', () => ({ platform: {} }));
 
 const state = () => useDashboardStore.getState();
+/** Moves to a row of the open menu and presses OK. */
+const choose = (key: string) => {
+  const index = menuRows(state().menuView).findIndex((row) => row.key === key);
+  expect(index).toBeGreaterThanOrEqual(0);
+  useDashboardStore.setState({ menuIndex: index });
+  state().handleAction('select');
+};
 const decks = [
   { id: 'a', name: 'a', modifiedTime: 't' },
   { id: 'b', name: 'b', modifiedTime: 't' },
@@ -122,18 +130,18 @@ describe('dashboard store', () => {
     expect(mocks.toggle).not.toHaveBeenCalled();
   });
 
-  it('řádky pod seznamem obnoví složku a mění automatický posun', () => {
+  it('řádky pod seznamem obnoví složku, mění posun a rozložení', () => {
     const refresh = jest.fn();
     const cycleAutoAdvance = jest.fn();
-    useDeckStore.setState({ decks, refresh, cycleAutoAdvance });
+    const toggleLayout = jest.fn();
+    useDeckStore.setState({ decks, refresh, cycleAutoAdvance, toggleLayout });
     state().handleAction('openSettings');
-    state().handleAction('previousTrack');
-    state().handleAction('previousTrack');
-    state().handleAction('select');
-    expect(cycleAutoAdvance).toHaveBeenCalled();
-    state().handleAction('previousTrack');
-    state().handleAction('select');
+    choose('refresh');
+    choose('autoAdvance');
+    choose('layout');
     expect(refresh).toHaveBeenCalled();
+    expect(cycleAutoAdvance).toHaveBeenCalled();
+    expect(toggleLayout).toHaveBeenCalled();
     expect(state().menuOpen).toBe(true);
   });
 

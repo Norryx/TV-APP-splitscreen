@@ -6,6 +6,7 @@ import { DeckMenu } from './src/components/DeckMenu';
 import { DeckView } from './src/components/DeckView';
 import { LoginOverlay } from './src/components/LoginOverlay';
 import { PlayerPanel } from './src/components/PlayerPanel';
+import { PlayerPill } from './src/components/PlayerPill';
 import { useAutoAdvance } from './src/decks/useAutoAdvance';
 import { useDeckStore } from './src/decks/useDeckStore';
 import { RemoteFocusTarget } from './src/input/RemoteFocusTarget';
@@ -15,6 +16,7 @@ import { usePlayerPolling } from './src/spotify/usePlayerPolling';
 import { colors } from './src/theme';
 
 export default function App() {
+  const layout = useDeckStore((state) => state.layout);
   useRemoteControls();
   useAutoAdvance();
   usePlayerPolling();
@@ -28,7 +30,7 @@ export default function App() {
     <View style={styles.screen}>
       <RemoteFocusTarget />
       <DeckView />
-      <PlayerPanel />
+      {layout === 'split' ? <PlayerPanel /> : <PlayerPill />}
       <DeckMenu />
       <LoginOverlay />
       <StatusBar hidden />

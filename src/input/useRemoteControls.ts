@@ -23,8 +23,12 @@ export function useRemoteControls() {
       return;
     }
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-      useAuthStore.getState().closeLogin();
-      useDashboardStore.getState().closeMenu();
+      const auth = useAuthStore.getState();
+      if (auth.login) {
+        auth.closeLogin();
+      } else {
+        useDashboardStore.getState().menuBack();
+      }
       return true;
     });
     return () => subscription.remove();

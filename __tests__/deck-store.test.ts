@@ -93,6 +93,21 @@ describe('deck store', () => {
     expect(state().error).toBe('Ve složce není žádné PDF.');
   });
 
+  it('pamatuje si rozložení i po změně složky v .env', async () => {
+    const first = setup();
+    await first.state().start();
+    expect(first.state().layout).toBe('split');
+    first.state().toggleLayout();
+
+    const store = createDeckStore({
+      storage: first.storage,
+      source: { ...source, folderId: 'folder2' },
+      listDecks: first.listDecks,
+    });
+    await store.getState().start();
+    expect(store.getState().layout).toBe('full');
+  });
+
   it('přežije poškozený stavový soubor', async () => {
     const storage = memoryStorage();
     storage.state = '{nesmysl';

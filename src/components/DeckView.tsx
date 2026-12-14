@@ -65,16 +65,20 @@ export function DeckView() {
   const pageCount = useDeckStore((state) => state.pageCount);
   const busy = useDeckStore((state) => state.busy);
   const error = useDeckStore((state) => state.error);
+  const layout = useDeckStore((state) => state.layout);
   const message = error ?? busy;
 
   return (
-    <View style={styles.panel}>
-      {current ? <DeckDocument key={`${current.id}:${current.version}`} deck={current} /> : null}
+    <View style={[styles.panel, layout === 'full' && styles.full]}>
+      {/* The viewer does not refit after a resize, so a new layout gets a new one. */}
+      {current ? (
+        <DeckDocument key={`${current.id}:${current.version}:${layout}`} deck={current} />
+      ) : null}
       {message && current ? <Banner key={message} message={message} /> : null}
       {message && !current ? (
         <View style={styles.center}>
           <Text style={styles.centerText}>{message}</Text>
-          <Text style={styles.hint}>Podržením tlačítka Zpět otevřete seznam prezentací.</Text>
+          <Text style={styles.hint}>Podržením tlačítka Zpět otevřete nastavení.</Text>
         </View>
       ) : null}
       {current && pageCount ? (
@@ -90,6 +94,9 @@ const styles = StyleSheet.create({
   panel: {
     width: '75%',
     backgroundColor: colors.background,
+  },
+  full: {
+    width: '100%',
   },
   document: {
     flex: 1,

@@ -1,6 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import { useDeckStore } from '../decks/useDeckStore';
+import { useAuthStore } from '../spotify/useAuthStore';
 import { MENU_EXTRA_ROWS, useDashboardStore } from '../state/dashboardStore';
 import { colors } from '../theme';
 
@@ -18,12 +19,17 @@ function DeckMenuContent() {
   const autoAdvanceSec = useDeckStore((state) => state.autoAdvanceSec);
   const busy = useDeckStore((state) => state.busy);
   const error = useDeckStore((state) => state.error);
+  const loggedIn = useAuthStore((state) => state.status === 'loggedIn');
 
   const extras = {
     refresh: { label: 'Obnovit', detail: busy ?? '' },
     autoAdvance: {
       label: 'Automatický posun',
       detail: autoAdvanceSec ? `po ${autoAdvanceSec} s` : 'vypnuto',
+    },
+    spotify: {
+      label: loggedIn ? 'Odhlásit Spotify' : 'Přihlásit Spotify',
+      detail: '',
     },
   };
   const rows = [
@@ -40,7 +46,7 @@ function DeckMenuContent() {
 
   return (
     <View style={styles.overlay}>
-      <Text style={styles.title}>Prezentace</Text>
+      <Text style={styles.title}>Nastavení</Text>
       {error ? <Text style={styles.error}>{error}</Text> : null}
       {rows.slice(first, first + VISIBLE_ROWS).map((row, offset) => {
         const focused = first + offset === selected;

@@ -87,11 +87,30 @@ describe('dashboard store', () => {
     useDeckStore.setState({ decks, refresh, cycleAutoAdvance });
     state().handleAction('openSettings');
     state().handleAction('previousTrack');
+    state().handleAction('previousTrack');
     state().handleAction('select');
     expect(cycleAutoAdvance).toHaveBeenCalled();
     state().handleAction('previousTrack');
     state().handleAction('select');
     expect(refresh).toHaveBeenCalled();
     expect(state().menuOpen).toBe(true);
+  });
+
+  it('poslední řádek přihlášeného odhlásí a odhlášenému otevře přihlášení', () => {
+    const logout = jest.fn();
+    const openLogin = jest.fn();
+    useAuthStore.setState({ status: 'loggedIn', logout, openLogin });
+    state().handleAction('openSettings');
+    state().handleAction('previousTrack');
+    state().handleAction('select');
+    expect(logout).toHaveBeenCalledTimes(1);
+    expect(openLogin).not.toHaveBeenCalled();
+    expect(state().menuOpen).toBe(false);
+
+    useAuthStore.setState({ status: 'loggedOut' });
+    state().handleAction('openSettings');
+    state().handleAction('previousTrack');
+    state().handleAction('select');
+    expect(openLogin).toHaveBeenCalledTimes(1);
   });
 });

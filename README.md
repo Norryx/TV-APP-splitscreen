@@ -152,5 +152,5 @@ npm run lint
 npm run typecheck
 npm test
 cd worker && npm test   # testy Workeru
-adb shell input keyevent 82   # vývojářské menu (dlouhé Zpět otevírá seznam prezentací)
+adb shell input keyevent 82   # vývojářské menu (dlouhé Zpět otevírá nastavení s prezentacemi a odhlášením Spotify)
 ```

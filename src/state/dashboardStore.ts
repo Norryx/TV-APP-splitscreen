@@ -15,7 +15,7 @@ interface DashboardState {
 const wrap = (value: number, length: number) => (value + length) % length;
 
 /** The deck menu lists the decks followed by these rows. */
-export const MENU_EXTRA_ROWS = ['refresh', 'autoAdvance'] as const;
+export const MENU_EXTRA_ROWS = ['refresh', 'autoAdvance', 'spotify'] as const;
 
 export const useDashboardStore = create<DashboardState>()((set, get) => {
   const handleMenuAction = (action: RemoteAction) => {
@@ -34,8 +34,12 @@ export const useDashboardStore = create<DashboardState>()((set, get) => {
         void openDeck(decks[index].id);
       } else if (MENU_EXTRA_ROWS[index - decks.length] === 'refresh') {
         void refresh();
-      } else {
+      } else if (MENU_EXTRA_ROWS[index - decks.length] === 'autoAdvance') {
         cycleAutoAdvance();
+      } else {
+        const auth = useAuthStore.getState();
+        set({ menuOpen: false });
+        void (auth.status === 'loggedIn' ? auth.logout() : auth.openLogin());
       }
     }
   };

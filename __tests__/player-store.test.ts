@@ -161,4 +161,17 @@ describe('player store', () => {
     await tick();
     expect(onUnauthorized).toHaveBeenCalled();
   });
+
+  it('po odhlášení pozdní odpověď nevrátí starou skladbu', async () => {
+    const { store, getPlayback } = setup();
+    let answer: (result: Result<Playback | null>) => void = () => {};
+    getPlayback.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+    store.getState().start();
+    await tick();
+    store.getState().reset();
+    answer(ok(playing));
+    await tick(POLL_MS.idle);
+    expect(store.getState().playback).toBeUndefined();
+    expect(getPlayback).toHaveBeenCalledTimes(1);
+  });
 });

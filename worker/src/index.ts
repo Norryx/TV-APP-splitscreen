@@ -87,6 +87,9 @@ async function start(sid: string, redirectUri: string, env: Env): Promise<Respon
     redirect_uri: redirectUri,
     scope: SCOPES,
     state,
+    // Without this the phone's browser reuses its Spotify session without asking,
+    // so there would be no way to pick another account after logging out.
+    show_dialog: 'true',
     code_challenge_method: 'S256',
     code_challenge: base64url(await sha256(verifier)),
   });

@@ -67,6 +67,7 @@ describe('auth worker', () => {
       Buffer.from(challenge).toString('base64url'),
     );
     expect(location.searchParams.get('state')).toBe(login.state);
+    expect(location.searchParams.get('show_dialog')).toBe('true');
   });
 
   it('hands the tokens to the TV exactly once', async () => {
